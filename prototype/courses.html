@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schedule · OBS Student Hub (Version B prototype)</title>
+<script src="assets/guard.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<main id="main" tabindex="-1">
+  <h1 id="pageH">Schedule</h1>
+  <p class="sub" id="pageSub"></p>
+  <div id="termHost"></div>
+  <div class="tabs" role="tablist" aria-label="Schedule, Exam calendar and Attendance">
+    <button role="tab" id="tab-timetable" aria-controls="panel" data-tab="timetable">Schedule</button>
+    <button role="tab" id="tab-exams" aria-controls="panel" data-tab="exams">Exam calendar</button>
+    <button role="tab" id="tab-attendance" aria-controls="panel" data-tab="attendance">Attendance</button>
+  </div>
+  <section id="panel" role="tabpanel" class="card"></section>
+</main>
+<script src="assets/app.js?v=11"></script>
+<script>
+document.getElementById("termHost").innerHTML = termSelect("term");
+const termEl = document.getElementById("term");
+const tabs = [...document.querySelectorAll("[role=tab]")];
+const toMin = t => +t.slice(0,2)*60 + +t.slice(3);
+let tab = (location.hash||"#timetable").slice(1); if(!["timetable","exams","attendance"].includes(tab)) tab="timetable";
+
+function render(){
+  tabs.forEach(b=>{ const on=b.dataset.tab===tab; b.setAttribute("aria-selected", on); b.tabIndex = on?0:-1; });
+  document.getElementById("panel").setAttribute("aria-labelledby","tab-"+tab);
+  const t = TERMS.find(x=>x.id===termEl.value);
+  const P = document.getElementById("panel");
+  const what = {timetable:"schedule", exams:"exam calendar", attendance:"attendance record"}[tab];
+  // One name per screen (Prompt 14): 07 Schedule, 08 Exam calendar, 10 Attendance share this file as tabs
+  const NAME = {timetable:["Schedule","Ders Programı"], exams:["Exam calendar","Sınav Takvimi"], attendance:["Attendance","Devamsızlık Durumu"]}[tab];
+  document.getElementById("pageH").textContent = NAME[0];
+  document.getElementById("pageSub").innerHTML = `Fall 2026-27 by default. Formerly <em>${NAME[1]}</em>. Switch between Schedule, Exam calendar and Attendance with the tabs.`;
+  document.title = NAME[0] + " · OBS Student Hub (Version B prototype)";
+  if (window.markNav) markNav();
+  if (t.future){ P.innerHTML = emptyFutureTerm(what); return wireBack(); }
+  if (!t.current){ P.innerHTML = emptyPastTerm(what); return wireBack(); }
+  ({timetable, exams, attendance})[tab](P);
+}
+function wireBack(){ const b=document.querySelector("[data-backcurrent]"); if(b) b.onclick=()=>{ termEl.value=TERMS.find(t=>t.current).id; render(); termEl.focus(); toast("Showing the current term: Fall 2026-27."); }; }
+
+function timetable(P){
+  if(!S.lastSeenRoomChange){ S.lastSeenRoomChange=true; save(); }
+  const today = DEMO_NOW.getDay();
+  const hours = ["09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00"];
+  let g = `<div class="row" style="margin-bottom:8px"><h2 style="margin:0">Fall 2026-27, weekly schedule</h2><span class="spacer"></span><button class="btn sm secondary" onclick="window.print()">🖨 Print</button></div>
+  <div class="alert info"><span class="ico" aria-hidden="true">ℹ️</span><span><strong>Room change:</strong> Software Engineering (Tue 15:00) is now in <strong>H-212</strong> (was H-205).</span></div>
+  <div class="tt" aria-hidden="false" role="table" aria-label="Weekly schedule"><div class="h" role="columnheader">Time</div>`;
+  for(let d=1; d<=5; d++) g += `<div class="h ${d===today?"today":""}" role="columnheader">${DAYS[d]}${d===today?" · today":""}</div>`;
+  hours.forEach(h=>{ g += `<div class="t" role="rowheader">${h}</div>`;
+    for(let d=1; d<=5; d++){ const c = TIMETABLE.find(x=>x.day===d && x.start===h);
+      const cont = TIMETABLE.find(x=>x.day===d && toMin(x.start)<toMin(h) && toMin(x.end)>toMin(h));
+      g += c ? `<div class="slot cls" role="cell"><strong>${course(c.code).name}</strong>${c.note?` (${c.note})`:""}<br>${c.start}–${c.end} · ${c.room}${c.changed?` <span class="chip new">changed</span>`:""}</div>`
+             : cont ? `<div class="slot" role="cell" style="background:var(--brand-soft);opacity:.55" aria-label="${course(cont.code).name} continues"></div>` : `<div class="slot" role="cell"></div>`; }
+  });
+  g += `</div><div class="ttlist">`;
+  for(let d=1; d<=5; d++){ const items=TIMETABLE.filter(x=>x.day===d);
+    g += `<h3 style="margin-top:12px">${DAYS[d]}${d===today?" (today)":""}</h3><ul class="clean">${items.map(c=>`<li><strong>${c.start}–${c.end}</strong> ${course(c.code).name}${c.note?` (${c.note})`:""}<div class="small muted">📍 ${roomLabel(c.room)}${c.changed?` · ${c.changed}`:""}</div></li>`).join("")}</ul>`; }
+  P.innerHTML = g + `</div>`;
+}
+
+function exams(P){
+  const now = DEMO_NOW;
+  const up = EXAMS.filter(e=>e.date>now).sort((a,b)=>a.date-b.date), past = EXAMS.filter(e=>e.date<=now).sort((a,b)=>b.date-a.date);
+  const row = (e,isPast) => `<tr ${isPast?'class="muted"':''}><td><strong>${course(e.code).name}</strong><br><span class="small">${e.type} · weight ${e.weight}%</span></td>
+    <td>${fmtDate(e.date)}<br><span class="small">${String(e.date.getHours()).padStart(2,"0")}:00${isPast?"":` · in ${daysBetween(now,e.date)} days`}</span></td>
+    <td>${e.room.split(", ").map(r=>`📍 ${roomLabel(r)}`).join("<br>")}</td>
+    <td>${isPast?`<span class="chip neutral">Taken</span>`:`<span class="chip ok">✓ Eligible</span>`}</td>
+    <td>${isPast?"":`<button class="btn sm ghost" data-ics="${e.code}">📆 Add</button>`}</td></tr>`;
+  P.innerHTML = `<h2>Upcoming exams (${up.length})</h2>
+   <table><thead><tr><th scope="col">Course</th><th scope="col">Date</th><th scope="col">Room</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${up.map(e=>row(e,false)).join("")}</tbody></table>
+   <div class="row" style="margin-top:10px"><button class="btn secondary sm" id="icsAll">📆 Add all upcoming to calendar</button></div>
+   <details style="margin-top:18px"><summary><strong>Past exams (${past.length})</strong></summary>
+   <table><tbody>${past.map(e=>row(e,true)).join("")}</tbody></table></details>
+   <p class="small muted" style="margin-top:12px">"Eligible" is OBS's own status <em>Sınava Girebilir</em>. Building and floor names next to room codes are a planned feature ${UNVERIFIED("OBS shows room codes only; the building/floor mapping is invented (A-30B).")}.</p>`;
+  P.querySelectorAll("[data-ics]").forEach(b=>b.onclick=()=>toast(`Calendar event for ${course(b.dataset.ics).name} prepared (.ics). (Prototype: no file downloaded.)`));
+  document.getElementById("icsAll").onclick=()=>toast(`${up.length} exams prepared as one calendar file. (Prototype: no file downloaded.)`);
+}
+
+function attendance(P){
+  P.innerHTML = `<h2>Attendance, Fall 2026-27</h2>
+  <p class="small">Each course has <strong>two separate limits</strong>, as in OBS: you may miss at most <strong>30% of theory hours</strong> and <strong>20% of practice (lab) hours</strong>. The allowed hours below come from OBS for each course.</p>
+  <p class="small muted">What happens if you exceed a limit (for example losing exam eligibility or grade <em>DZ</em>) ${UNVERIFIED("Consequence not shown on any OBS screen observed (A-02B).")}. Check the regulation or ask your advisor.</p>
+  <ul class="clean">${COURSES.map(c=>{ const a=attnLevel(c.code);
+    if(!a.comps) return `<li><div class="row"><strong>${c.name}</strong><span class="chip neutral">– Not entered yet</span></div>
+      <div class="small muted">No attendance has been entered for this course yet (OBS: <em>Yoklama Girişi Yapılmamış</em>). Limits: theory ${c.tAllow} h${c.U?`, practice ${c.uAllow} h`:""}.</div></li>`;
+    return `<li><div class="row"><strong>${c.name}</strong><span class="chip ${a.cls}">${a.label}</span></div>
+      ${a.comps.map(x=>{ const left=x.max-x.used, pct=Math.min(100,Math.round(x.used/x.max*100));
+        return `<div style="margin-top:6px"><div class="row small"><span>${x.name} <span class="muted">(max ${x.rate} of ${x.total} h)</span></span><span class="chip ${x.cls}" style="font-size:.72rem">${x.label}</span><span class="spacer"></span><span style="font-variant-numeric:tabular-nums">${x.used} / ${x.max} h</span></div>
+        <div class="meter ${x.lvl==="ok"?"":x.lvl}" role="meter" aria-valuemin="0" aria-valuemax="${x.max}" aria-valuenow="${x.used}" aria-label="${c.name} ${x.name}: ${x.used} of ${x.max} allowed absence hours used"><span style="width:${pct}%"></span></div>
+        <div class="small">${left>0?`You can miss <strong>${left} more ${x.name.toLowerCase()} hour${left===1?"":"s"}</strong>.`: left===0?`<strong>You have reached the ${x.name.toLowerCase()} limit.</strong> If you have a valid excuse, talk to your advisor.`:`<strong>The ${x.name.toLowerCase()} limit is exceeded by ${-left} hour(s).</strong> Contact your advisor about your options.`}</div></div>`;}).join("")}
+    </li>`;}).join("")}</ul>
+  <p class="small"><a href="services.html#danisman">Advisor information →</a> · <a href="index.html">Back to Dashboard</a></p>
+  <p class="small muted">Warning (⚠) from 70% and critical (⛔) from 90% of a limit are this design's own cut-offs, not OBS rules.</p>`;
+}
+tabs.forEach(b=>{ b.onclick=()=>{ tab=b.dataset.tab; history.replaceState(null,"","#"+tab); render(); };
+  b.onkeydown=e=>{ const i=tabs.indexOf(b); if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ const n=tabs[(i+(e.key==="ArrowRight"?1:tabs.length-1))%tabs.length]; n.focus(); n.click(); } }; });
+termEl.onchange = render;
+window.addEventListener("hashchange", ()=>{ tab=location.hash.slice(1)||"timetable"; render(); });
+render();
+</script>
+</body>
+</html>

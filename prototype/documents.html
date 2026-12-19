@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Document request · OBS Student Hub (Version B prototype)</title>
+<script src="assets/guard.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<main id="main" tabindex="-1">
+  <h1>Document request</h1>
+  <p class="sub">Request official e-signed documents and follow them until they're ready. Formerly <em>Belge Talebi</em>.</p>
+  <div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);align-items:start">
+    <section class="card" aria-labelledby="fH">
+      <h2 id="fH">New request</h2>
+      <div id="errSummary"></div>
+      <form id="f" novalidate>
+        <fieldset id="fs-type"><legend>1. Which document? <span class="small muted">(required)</span></legend>
+          <div class="radiocards" id="types"></div>
+          <div class="err" id="err-type" hidden></div>
+          <p class="small" style="margin:0 0 6px"><a href="transcript.html">Check your grades first in Transcript →</a></p>
+          <p class="small muted" style="margin:0 0 8px">Only documents for undergraduate students are listed. Graduate (<em>Enstitü</em>) and preparatory-school documents are hidden.</p>
+        </fieldset>
+        <fieldset id="fs-lang"><legend>2. Language <span class="small muted">(required)</span></legend>
+          <div class="radiocards">
+            <label><input type="radio" name="lang" value="tr"><span>Turkish (Türkçe)</span></label>
+            <label><input type="radio" name="lang" value="en"><span>English</span></label>
+          </div><div class="err" id="err-lang" hidden></div>
+        </fieldset>
+        <div class="alert info" style="margin-bottom:14px"><span class="ico" aria-hidden="true">📄</span>
+          <span><strong>Delivery: e-signed PDF</strong> with a QR verification code (<em>Karekod</em>), downloaded here. This is the only delivery type OBS offers.</span></div>
+        <div class="field" id="fld-inst">
+          <label for="inst">3. Requesting institution <span class="small muted">(optional)</span><span class="assume" title="Whether OBS requires this field was not observed (A-20B).">unverified</span></label>
+          <div class="hint" id="inst-hint">Who asked you for this document, e.g. a bank or a consulate. OBS: <em>Talep Eden Kurum Adı</em>.</div>
+          <input type="text" id="inst" maxlength="70" aria-describedby="inst-hint inst-count err-inst" style="width:100%">
+          <div class="hint" id="inst-count">0 / 70 characters</div>
+          <div class="err" id="err-inst" hidden></div>
+        </div>
+        <div class="field" id="fld-reason">
+          <label for="reason">4. Reason <span class="small muted">(optional)</span><span class="assume" title="Whether OBS requires this field, and whether it is printed on the document, was not observed (A-19B, A-20B).">unverified</span></label>
+          <div class="hint" id="reason-hint">Why you need it, e.g. "residence permit application". OBS: <em>Talep Nedeni</em>.</div>
+          <input type="text" id="reason" maxlength="100" aria-describedby="reason-hint reason-count err-reason" style="width:100%">
+          <div class="hint" id="reason-count">0 / 100 characters</div>
+          <div class="err" id="err-reason" hidden></div>
+        </div>
+        <div class="row"><span class="spacer"></span><button class="btn" type="submit">Continue to review →</button></div>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="mH" id="mine">
+      <h2 id="mH">My requests</h2>
+      <p class="small muted" style="margin-top:0">Statuses and cancelling are this design's proposal<span class="assume" title="What OBS shows after a request is sent was not observed (A-21B).">unverified</span></p>
+      <div id="reqs"></div>
+    </section>
+  </div>
+</main>
+<script src="assets/app.js?v=11"></script>
+<script>
+const typesEl = document.getElementById("types");
+typesEl.innerHTML = Object.entries(DOC_TYPES).map(([k,v])=>`<label><input type="radio" name="type" value="${k}"><span>${v.label}<br><span class="small muted">${v.tr}</span></span></label>`).join("");
+const f = document.getElementById("f");
+const pre = new URLSearchParams(location.search).get("type");
+if (pre && DOC_TYPES[pre]) f.querySelector(`input[name=type][value=${pre}]`).checked = true;
+const val = n => (f.querySelector(`input[name=${n}]:checked`)||{}).value;
+const txt = id => document.getElementById(id).value.trim();
+
+[["inst",70],["reason",100]].forEach(([id,max])=>document.getElementById(id).addEventListener("input", e=>{
+  document.getElementById(id+"-count").textContent = `${e.target.value.length} / ${max} characters`; if(f.dataset.tried) validate(false); }));
+f.addEventListener("change", ()=>{ if(f.dataset.tried) validate(false); });
+
+function setErr(id, msg, wrap){
+  const el = document.getElementById("err-"+id); el.hidden = !msg; el.textContent = msg?("⛔ "+msg):"";
+  const w = document.getElementById(wrap); if (w) w.classList.toggle("invalid", !!msg);
+}
+const WRAP = {type:"fs-type", lang:"fs-lang", inst:"fld-inst", reason:"fld-reason"};
+function validate(focus){
+  const errs = [];
+  if(!val("type")) errs.push(["type","Choose which document you need."]);
+  if(!val("lang")) errs.push(["lang","Choose a language for the document."]);
+  // Optional fields: if filled in, they must be meaningful (design rule, not an OBS rule)
+  if(txt("inst") && txt("inst").length<2) errs.push(["inst","Write the institution's name, or leave this empty."]);
+  if(txt("reason") && txt("reason").length<3) errs.push(["reason","Describe the reason in a few words, or leave this empty."]);
+  Object.keys(WRAP).forEach(k=>{ const e=errs.find(x=>x[0]===k); setErr(k, e&&e[1], WRAP[k]); });
+  const sum = document.getElementById("errSummary");
+  sum.innerHTML = errs.length ? `<div class="alert bad" role="alert" tabindex="-1" id="sumBox"><span class="ico" aria-hidden="true">⛔</span><div><strong>Please fix ${errs.length} thing${errs.length>1?"s":""} before continuing:</strong><ul style="margin:4px 0 0;padding-left:18px">${errs.map(e=>`<li><a href="#${WRAP[e[0]]}" data-jump="${WRAP[e[0]]}">${e[1]}</a></li>`).join("")}</ul></div></div>` : "";
+  sum.querySelectorAll("[data-jump]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); const t=document.getElementById(a.dataset.jump); const i=t.querySelector("input,select"); i&&i.focus(); });
+  if (errs.length && focus) document.getElementById("sumBox").focus();
+  return errs.length===0;
+}
+f.addEventListener("submit", async e=>{
+  e.preventDefault(); f.dataset.tried="1";
+  if(!validate(true)) return;
+  const t=val("type"), inst=txt("inst"), reason=txt("reason");
+  const ok = await confirmDialog({title:"Send this request?", body:`<table><tbody>
+    <tr><th scope="row">Document</th><td>${DOC_TYPES[t].label} (${DOC_TYPES[t].tr})</td></tr>
+    <tr><th scope="row">Language</th><td>${val("lang")==="en"?"English":"Turkish"}</td></tr>
+    <tr><th scope="row">Delivery</th><td>e-signed PDF</td></tr>
+    <tr><th scope="row">Institution</th><td>${inst?esc(inst):"<span class='muted'>not given</span>"}</td></tr>
+    <tr><th scope="row">Reason</th><td>${reason?esc(reason):"<span class='muted'>not given</span>"}</td></tr></tbody></table>`, ok:"Send request", cancel:"Edit"});
+  if(!ok) return;
+  const id = "R-"+(2042+S.docs.length);
+  S.docs.push({id, type:t, lang:val("lang"), inst, reason, created:"24 Nov 2026", status:"received"}); save();
+  f.reset(); delete f.dataset.tried; document.getElementById("errSummary").innerHTML="";
+  ["inst","reason"].forEach(id=>document.getElementById(id+"-count").textContent=`0 / ${id==="inst"?70:100} characters`);
+  history.replaceState(null,"","documents.html#mine");
+  renderReqs(id);
+  toast(`Request ${id} sent. You'll see it here and on the Dashboard when it's ready.`);
+});
+
+const STEPS = ["received","preparing","ready"], LBL = {received:"Received", preparing:"Being prepared", ready:"Ready"};
+function renderReqs(hl){
+  const R = document.getElementById("reqs");
+  if(!S.docs.length){ R.innerHTML = `<div class="empty"><div class="big" aria-hidden="true">📭</div><h3>No requests yet</h3><p>Requests you send appear here with their status, and you download the PDF here.</p></div>`; return; }
+  R.innerHTML = [...S.docs].reverse().map(d=>{ const i=STEPS.indexOf(d.status); const ty=DOC_TYPES[d.type]||{label:d.type};
+    return `<article class="course ${d.id===hl?"highlight":""}" aria-labelledby="h-${d.id}">
+      <div class="row"><h3 id="h-${d.id}" style="flex:1;margin:0">${ty.label} <span class="small muted">· ${d.id}</span></h3>
+        ${d.status==="cancelled"?`<span class="chip bad">✕ Cancelled</span>`:d.status==="ready"?`<span class="chip ok">✓ Ready</span>`:`<span class="chip info">⏳ ${LBL[d.status]}</span>`}</div>
+      <div class="small muted">${d.lang==="en"?"English":"Turkish"} · e-signed PDF · requested ${d.created}${d.inst?` · for ${esc(d.inst)}`:""}${d.reason?` · ${esc(d.reason)}`:""}</div>
+      ${d.status==="cancelled"?"":`<ol class="steps" aria-label="Status of ${d.id}">${STEPS.map((s,j)=>`<li data-n="${j+1}" class="${j<i||(j===i&&s==="ready")?"done":j===i?"current":""}" ${j===i?'aria-current="step"':''}>${LBL[s]}</li>`).join("")}</ol>`}
+      <div class="row">${d.status==="ready"?`<button class="btn sm" data-dl="${d.id}">⬇ Download PDF</button>`:""}
+        ${d.status==="received"?`<button class="btn sm danger" data-cancel="${d.id}">Cancel request</button>`:""}
+        ${d.status==="preparing"?`<span class="small muted">Already being prepared, so it can't be cancelled online.</span>`:""}</div>
+    </article>`; }).join("");
+  R.querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>{ const d=S.docs.find(x=>x.id===b.dataset.dl); d.fresh=false; save(); toast("Prototype: the e-signed PDF would download here."); });
+  R.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=async()=>{
+    const d=S.docs.find(x=>x.id===b.dataset.cancel);
+    if(!await confirmDialog({title:`Cancel request ${d.id}?`, body:`<p>${DOC_TYPES[d.type].label} will not be prepared. You can send a new request any time.</p>`, ok:"Cancel request", cancel:"Keep it", danger:true})) return;
+    d.status="cancelled"; save(); renderReqs();
+    toast(`Request ${d.id} cancelled.`, {undo:()=>{ d.status="received"; save(); renderReqs(d.id); }});
+  });
+}
+// D-22B: tells the sign-out check whether this form holds unsent input
+window.unsentFormWork = () => !!(val("type") && !pre || val("lang") || txt("inst") || txt("reason"));
+renderReqs();
+if(location.hash==="#mine") document.getElementById("mine").scrollIntoView();
+</script>
+</body>
+</html>

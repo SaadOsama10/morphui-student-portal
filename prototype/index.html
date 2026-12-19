@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · OBS Student Hub (Version B prototype)</title>
+<script src="assets/guard.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<main id="main" tabindex="-1">
+  <p class="proto-note">Prototype (Version B). All data is fictional. Demo date: Tue 24 Nov 2026, 13:05.</p>
+  <h1 id="greet">Dashboard</h1>
+  <p class="sub"><span id="hello">Good afternoon.</span> <span id="termline"></span></p>
+
+  <section class="card attn" aria-labelledby="attnH" id="attnCard" style="margin-bottom:16px">
+    <h2 id="attnH">Needs attention</h2>
+    <ul class="clean" id="attnList"></ul>
+  </section>
+
+  <div class="grid g2">
+    <section class="card" aria-labelledby="todayH">
+      <div class="row"><h2 id="todayH">Today's classes</h2><span class="spacer"></span><a class="small" href="courses.html#timetable">Schedule →</a></div>
+      <div id="todayList"></div>
+    </section>
+    <section class="card" aria-labelledby="examH">
+      <div class="row"><h2 id="examH">Next exam</h2><span class="spacer"></span><a class="small" href="courses.html#exams">Exam calendar →</a></div>
+      <div id="nextExam"></div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="newH" style="margin-top:16px">
+    <h2 id="newH">What's new since your last visit</h2>
+    <ul class="clean" id="newList"></ul>
+  </section>
+
+  <section aria-labelledby="qH" style="margin-top:16px">
+    <h2 id="qH" class="sr-only">Quick actions</h2>
+    <div class="grid g3">
+      <a class="card" href="registration.html" style="text-decoration:none;color:inherit"><h3>🧺 Course registration</h3><p class="small muted" id="regQuick"></p></a>
+      <a class="card" href="documents.html?type=cert" style="text-decoration:none;color:inherit"><h3>📄 Document request: student certificate</h3><p class="small muted">e-signed PDF in Turkish or English</p></a>
+      <a class="card" href="announcements.html" style="text-decoration:none;color:inherit"><h3>📣 Announcements</h3><p class="small muted" id="annQuick"></p></a>
+      <a class="card" href="help.html" style="text-decoration:none;color:inherit"><h3>❓ Help</h3><p class="small muted">Answers and contacts, in Turkish and English</p></a>
+      <a class="card" href="services.html" style="text-decoration:none;color:inherit"><h3>☰ All services A–Z</h3><p class="small muted">Everything else from OBS: internship, fees, make-up exams…</p></a>
+    </div>
+  </section>
+</main>
+<script src="assets/app.js?v=11"></script>
+<script>
+const now = DEMO_NOW;
+document.getElementById("termline").textContent = `${fmtDate(now)} · Fall 2026-27 (current term)`;
+
+// Needs attention (max 3, sorted by urgency)
+const attn = [];
+COURSES.forEach(c=>{ const a=attnLevel(c.code); if(a.lvl==="warn"||a.lvl==="bad"){ const w=a.worst, left=Math.max(w.max-w.used,0);
+  attn.push({u: a.lvl==="bad"?0:1, html:`<span class="chip ${a.cls}">${a.label}</span> <strong>Attendance: ${c.name}, ${w.name.toLowerCase()}</strong>: ${w.used} of ${w.max} allowed absence hours used, <strong>${left} hour${left===1?"":"s"} left</strong>.`, link:`courses.html#attendance`, a:"View"}); }});
+if (S.regWindowOpen && S.regStatus==="draft") attn.push({u:2, html:`<span class="chip warn">⏰ Deadline</span> <strong>Spring 2026-27 registration</strong> is open and closes <strong>Fri 4 Dec, 23:59 (in 10 days)</strong>${UNVERIFIED("Fictional demo date (A-14B).")}. ${S.basket.length? `Your basket has ${S.basket.length} course(s), not submitted yet.`:"You haven't started."}`, link:"registration.html", a: S.basket.length?"Continue":"Start"});
+if (S.regStatus==="submitted") attn.push({u:3, html:`<span class="chip info">⏳ Waiting</span> Registration finalised (<em>kesinleştirildi</em>), <strong>waiting for advisor approval</strong>.`, link:"registration.html#status", a:"Status"});
+const al = document.getElementById("attnList");
+if (!attn.length){ document.getElementById("attnCard").classList.remove("attn"); al.innerHTML = `<li><span class="chip ok">✓ All good</span> Nothing needs your attention right now.</li>`; }
+else al.innerHTML = attn.sort((a,b)=>a.u-b.u).slice(0,3).map(x=>`<li class="row"><span style="flex:1;min-width:220px">${x.html}</span><a class="btn sm secondary" href="${x.link}">${x.a}</a></li>`).join("");
+
+// Today's classes with now/next marker
+const toMin = t => +t.slice(0,2)*60 + +t.slice(3);
+const nowMin = now.getHours()*60+now.getMinutes();
+const today = S.noClassesToday ? [] : TIMETABLE.filter(t=>t.day===now.getDay()).sort((a,b)=>toMin(a.start)-toMin(b.start));
+const tl = document.getElementById("todayList");
+if (!today.length){
+  const next = TIMETABLE.filter(t=>t.day>now.getDay()).sort((a,b)=>a.day-b.day||toMin(a.start)-toMin(b.start))[0];
+  tl.innerHTML = `<div class="empty"><div class="big" aria-hidden="true">🌙</div><h3>No classes today</h3><p>Next: ${DAYS[next.day]} ${next.start}, ${course(next.code).name} (${next.room})</p><a class="btn secondary" href="courses.html#timetable">Open Schedule</a></div>`;
+} else {
+  tl.innerHTML = `<ul class="clean">${today.map(t=>{
+    const st = nowMin>=toMin(t.end) ? `<span class="chip neutral">✓ Done</span>` : nowMin>=toMin(t.start) ? `<span class="chip info">● Now</span>` : `<span class="chip neutral">Next</span>`;
+    return `<li><div class="row"><strong style="font-variant-numeric:tabular-nums">${t.start}–${t.end}</strong>${st}${t.changed?`<span class="chip new">Room changed</span>`:""}</div>
+      <div>${course(t.code).name}${t.note?` (${t.note})`:""}</div><div class="small muted">📍 ${roomLabel(t.room)}${t.changed?` · ${t.changed}`:""}</div></li>`;}).join("")}</ul>`;
+}
+
+// Next exam
+const nx = EXAMS.filter(e=>e.date>now).sort((a,b)=>a.date-b.date)[0];
+const dd = daysBetween(now, nx.date);
+document.getElementById("nextExam").innerHTML = `<p style="font-size:1.25rem;margin:.2em 0"><strong>${nx.type}: ${course(nx.code).name}</strong></p>
+  <p style="margin:.2em 0">in <strong>${dd} days</strong> · ${fmtDate(nx.date)}, ${String(nx.date.getHours()).padStart(2,"0")}:00</p>
+  <p class="small muted" style="margin:.2em 0">📍 ${roomLabel(nx.room)} · weight ${nx.weight}%</p>
+  <p><span class="chip ok">✓ Eligible to sit</span></p>
+  <div class="row"><a class="btn secondary sm" href="courses.html#exams">Exam calendar</a><button class="btn ghost sm" id="ics">📆 Add to calendar</button></div>`;
+document.getElementById("ics").onclick = ()=>toast("Calendar file (.ics) prepared. (Prototype: no file is actually downloaded.)");
+
+// What's new
+const nl = document.getElementById("newList"); const wn = whatsNew();
+nl.innerHTML = wn.length ? wn.map(i=>`<li class="row"><span class="chip new">New</span><span style="flex:1">${i.t}</span><a class="btn sm secondary" href="${i.u}">${i.a}</a></li>`).join("") : `<li class="muted">✓ You're all caught up.</li>`;
+
+document.getElementById("annQuick").textContent = (n => n ? `${n} unread notice${n===1?"":"s"}, in one list instead of pop-ups` : "All read. Notices collect here instead of pop-ups")(unreadAnnouncements().length);
+document.getElementById("regQuick").textContent = !S.regWindowOpen ? "Window closed. Next window shown inside." : S.regStatus==="draft" ? `Open until Fri 4 Dec · ${S.basket.length} course(s) in basket` : S.regStatus==="submitted" ? "Finalised, waiting for advisor" : "Approved ✓";
+</script>
+</body>
+</html>

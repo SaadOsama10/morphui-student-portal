@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'">
+<meta name="robots" content="noindex">
+<title>Session expired (demo) · OBS Student Hub</title>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body data-title="titleS8" class="pl" data-leave-if-signed-in>
+<main id="main" class="pl-main" tabindex="-1">
+  <div class="pl-card">
+    <h1 data-t="h1S8"></h1>
+    <p data-t="s8p"></p>
+    <div class="alert ok"><span class="ico" aria-hidden="true">✓</span><span data-t="s8saved"></span></div>
+    <p class="small muted"><span data-t="s8note"></span> <span data-unverified></span></p>
+    <a class="btn" id="again" data-t="again"></a>
+    <p class="small" id="returnTo" style="margin-top:8px"></p>
+  </div>
+</main>
+<script src="assets/prelogin.js?v=12"></script>
+<script>
+// Sign-out/expiry already cleared the flag before arriving here. If this page is reached with Back while
+// signed in, it must not sign the student out again: forward to the hub instead (Step 16 fix).
+if (getAuth().signedIn) location.replace(nextTarget());
+preloginChrome("main");
+const nxt = nextTarget();
+document.getElementById("again").href = "signin.html?next=" + encodeURIComponent(nxt);
+onLangChange = () => { document.getElementById("returnTo").textContent = t("returnTo", pageNameFor(nxt)); };
+applyLang();
+document.getElementById("main").focus();
+</script>
+</body>
+</html>

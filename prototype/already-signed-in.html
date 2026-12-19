@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'">
+<meta name="robots" content="noindex">
+<title>Already signed in elsewhere (demo) · OBS Student Hub</title>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body data-title="titleS7" class="pl" data-leave-if-signed-in>
+<main id="main" class="pl-main" tabindex="-1">
+  <div class="pl-card" id="conflict" hidden>
+    <h1 data-t="h1S7"></h1>
+    <p data-t="s7p"></p>
+    <p class="small muted"><span data-t="s7why"></span> <span data-unverified></span></p>
+    <div class="pl-choice">
+      <button type="button" class="btn" id="cont" aria-describedby="contHelp" data-t="cont"></button>
+      <p class="small muted" id="contHelp" data-t="contHelp"></p>
+    </div>
+    <div class="pl-choice">
+      <button type="button" class="btn secondary" id="cancel" aria-describedby="cancelHelp" data-t="cancel"></button>
+      <p class="small muted" id="cancelHelp" data-t="cancelHelp"></p>
+    </div>
+    <p class="small" data-t="notYou"></p>
+  </div>
+  <div class="pl-card" id="none" hidden>
+    <h1 data-t="h1S7"></h1>
+    <p data-t="s7none"></p>
+    <a class="btn" href="signin.html" data-t="toSignin"></a>
+  </div>
+</main>
+<script src="assets/prelogin.js?v=12"></script>
+<script>
+// Already signed in in this browser (e.g. reached with Back after "Continue here"): go to the hub, no stale page
+if (getAuth().signedIn) location.replace(nextTarget());
+preloginChrome("main");
+// Reached only after the demo account was checked on S0 while "other session" is simulated.
+const pending = sessionStorage.getItem("studentHubB_pending") === "1";
+document.getElementById(pending ? "conflict" : "none").hidden = false;
+document.getElementById("cont").onclick = () => {
+  sessionStorage.removeItem("studentHubB_pending");
+  setAuth({ signedIn: true, otherSession: false });   // the other (simulated) session is signed out
+  location.replace(nextTarget());
+};
+document.getElementById("cancel").onclick = () => {
+  sessionStorage.removeItem("studentHubB_pending");   // nothing changes: other session stays, not signed in here
+  location.replace("signin.html?next=" + encodeURIComponent(nextTarget()));
+};
+applyLang();
+document.getElementById(pending ? "cont" : "main").focus();
+</script>
+</body>
+</html>

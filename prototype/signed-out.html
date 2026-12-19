@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'">
+<meta name="robots" content="noindex">
+<title>Signed out (demo) · OBS Student Hub</title>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body data-title="titleS9" class="pl" data-leave-if-signed-in>
+<main id="main" class="pl-main" tabindex="-1">
+  <div class="pl-card">
+    <h1 data-t="h1S9"></h1>
+    <div class="alert ok"><span class="ico" aria-hidden="true">✓</span><span data-t="s9tip"></span></div>
+    <p class="small muted"><span data-t="s9note"></span> <span data-unverified></span></p>
+    <a class="btn" href="signin.html" data-t="again"></a>
+  </div>
+</main>
+<script src="assets/prelogin.js?v=12"></script>
+<script>
+// Sign-out/expiry already cleared the flag before arriving here. If this page is reached with Back while
+// signed in, it must not sign the student out again: forward to the hub instead (Step 16 fix).
+if (getAuth().signedIn) location.replace(nextTarget());
+preloginChrome("main");
+applyLang();
+document.getElementById("main").focus();
+</script>
+</body>
+</html>

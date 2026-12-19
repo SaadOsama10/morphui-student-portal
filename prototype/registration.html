@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Course registration · OBS Student Hub (Version B prototype)</title>
+<script src="assets/guard.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<main id="main" tabindex="-1">
+  <h1>Course registration</h1>
+  <p class="sub"><strong>Spring 2026-27.</strong> Choose courses, check them, send them to your advisor. Formerly <em>Ders Kayıt</em> and <em>Ders Ekle/Bırak</em>.</p>
+  <div id="banner"></div>
+  <ol class="steps" id="steps" aria-label="Course registration progress"></ol>
+  <div id="view"></div>
+</main>
+<script src="assets/app.js?v=11"></script>
+<script>
+const errs = {}; // transient inline errors per course id
+const toMin = t => +t.slice(0,2)*60 + +t.slice(3);
+const item = id => CATALOG.find(c=>c.id===id);
+const ectsUsed = () => S.basket.reduce((s,id)=>s+item(id).ects,0);
+const slot = c => `${DAYS[c.day]} ${c.start}–${c.end}`;
+// Mode follows the URL hash and the registration state, so browser Back/Forward work (Step 16 fix)
+function modeFromState(){
+  if (S.regStatus!=="draft") return "status";
+  return (location.hash==="#review" && S.basket.length) ? "review" : "basket";
+}
+let mode = modeFromState();
+window.addEventListener("popstate", ()=>{ mode = modeFromState(); render(); });
+
+// Validation (D-09B): returns a specific, actionable message or null
+function check(c){
+  if (S.basket.includes(c.id)) return null;
+  const same = S.basket.map(item).find(b=>b.code===c.code);
+  if (same) return `You already have ${c.name} (Section ${same.sec}) in your basket. Remove it first to switch sections.`;
+  const clash = S.basket.map(item).find(b=>b.day===c.day && toMin(b.start)<toMin(c.end) && toMin(c.start)<toMin(b.end));
+  if (clash){ const alt = CATALOG.find(x=>x.code===c.code && x.id!==c.id && !S.basket.map(item).some(b=>b.day===x.day && toMin(b.start)<toMin(x.end) && toMin(x.start)<toMin(b.end)));
+    return `Time conflict with ${clash.name} (${slot(clash)}).${alt?` Try Section ${alt.sec} (${slot(alt)}) instead.`:" Remove one of them to continue."}`; }
+  if (c.prereq && !PASSED.includes(c.prereq)) return `Prerequisite missing: you need to pass ${c.prereq} (${(CATALOG.find(x=>x.code===c.prereq)||{}).name||c.prereq}) first. You can take it this term instead.`;
+  if (c.seats<=0) return `This section is full (0 seats left). Choose another section or elective.`;
+  if (ectsUsed()+c.ects > ECTS_LIMIT) return `Adding this would make ${ectsUsed()+c.ects} ECTS. Your cap is ${ECTS_LIMIT} ECTS (${STUDENT.ectsCapReason}). Remove a course first.`;
+  return null;
+}
+
+function banner(){
+  const B=document.getElementById("banner");
+  if(!S.regWindowOpen){ B.innerHTML = `<div class="alert warn"><span class="ico" aria-hidden="true">🔒</span><span><strong>Registration is closed right now.</strong> The add/drop window opens <strong>Mon 22 Feb 2027, 09:00</strong>${UNVERIFIED("Fictional demo date (A-14B).")}. You can look at your basket, but changes are disabled.</span></div>`; return; }
+  B.innerHTML = `<div class="alert info"><span class="ico" aria-hidden="true">⏰</span><span><strong>Window open</strong>: closes <strong>Fri 4 Dec 2026, 23:59</strong> (in 10 days)${UNVERIFIED("Fictional demo date (A-14B).")}. Your advisor must approve before the deadline.</span></div>`;
+}
+function preconditions(){ // R-28B: shown first, using OBS's own field "Mali Uygunluk Durumu"
+  document.getElementById("banner").insertAdjacentHTML("beforeend", `<p class="small" style="margin:-6px 0 12px">Financial eligibility (<em>Mali uygunluk</em>): ${STUDENT.financialOK?`<span class="chip ok">✓ Eligible</span>`:`<span class="chip bad">✕ Not eligible</span>`} <span class="muted">Whether this blocks registration</span>${UNVERIFIED("OBS shows the status; its effect was not observed (A-13B).")}</p>`);
+}
+function steps(){
+  const st = S.regStatus, cur = mode==="review"?1:{draft:0,submitted:3,approved:4}[st];
+  const names=["Choose courses","Review","Finalised (Kesinleştirme)","Advisor approval (Danışman onayı)"];
+  document.getElementById("steps").innerHTML = names.map((n,i)=>`<li data-n="${i+1}" class="${i<cur?"done":i===cur?"current":""}" ${i===cur?'aria-current="step"':''}>${n}${i===3&&st==="approved"?" ✓":""}</li>`).join("");
+}
+
+function basketView(V){
+  const locked = !S.regWindowOpen;
+  const used = ectsUsed(), pct = Math.min(100, used/ECTS_LIMIT*100);
+  const q = (V.querySelector("#q")||{}).value||"";
+  V.innerHTML = `<div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);align-items:start">
+   <section class="card" aria-labelledby="catH"><h2 id="catH">Courses offered</h2>
+    <label for="q" class="sr-only">Filter courses</label><input id="q" type="search" placeholder="Filter by name or code…" value="${esc(q)}" style="width:100%;margin-bottom:10px">
+    <div id="cat"></div></section>
+   <aside class="card" aria-labelledby="bH" style="position:sticky;top:76px"><h2 id="bH">Your basket</h2>
+    <div class="row small"><span>ECTS (your cap)</span><span class="spacer"></span><strong style="font-variant-numeric:tabular-nums">${used} / ${ECTS_LIMIT}</strong></div>
+    <div class="meter ${used>=ECTS_LIMIT?"warn":""}" role="meter" aria-valuemin="0" aria-valuemax="${ECTS_LIMIT}" aria-valuenow="${used}" aria-label="ECTS used"><span style="width:${pct}%"></span></div>
+    <p class="small muted" style="margin:0 0 6px">Your cap is ${STUDENT.ectsCapReason}.${STUDENT.capIsDemo?` <span class="assume" title="Fictional value; the real cap differs per student (A-04B).">demo value</span>`:""}</p>
+    ${S.basket.length? `<ul class="clean">${S.basket.map(id=>{const c=item(id); return `<li class="row"><span style="flex:1"><strong>${c.name}</strong><br><span class="small muted">S${c.sec} · ${slot(c)} · ${c.ects} ECTS</span></span><button class="btn sm danger" data-rm="${id}" ${locked?"disabled":""} aria-label="Remove ${c.name}">Remove</button></li>`;}).join("")}</ul>`
+     : `<div class="empty" style="padding:16px"><div class="big" aria-hidden="true">🧺</div><p>Your basket is empty. Add courses from the list.</p></div>`}
+    <p class="small muted">💾 Saved automatically as a draft.</p>
+    <button class="btn" id="toReview" style="width:100%;justify-content:center" ${(!S.basket.length||locked)?"disabled":""}>Review & finalise →</button>
+    ${!S.basket.length?`<p class="small muted" style="margin:6px 0 0">Add at least one course to continue.</p>`:""}
+   </aside></div>`;
+  const cat = V.querySelector("#cat"), qi=V.querySelector("#q");
+  const draw = () => { const f = qi.value.toLocaleLowerCase("tr");
+    const list = CATALOG.filter(c=>(c.name+" "+c.code).toLocaleLowerCase("tr").includes(f));
+    cat.innerHTML = list.length? list.map(c=>{ const inB=S.basket.includes(c.id); const warn = !inB && check(c); const err = errs[c.id];
+      return `<div class="course ${err?"error":inB?"inbasket":""}" id="row-${c.id}">
+        <div class="row"><span style="flex:1;min-width:200px"><strong>${c.name}</strong> <span class="small muted">${c.code} · Section ${c.sec}</span><br>
+          <span class="small">🕑 ${slot(c)} · ${c.ects} ECTS · <strong>${c.req}</strong> · ${c.lang} · ${c.mode} · ${c.seats>0?`${c.seats} seats left`:`<strong>Full</strong>`}${c.prereq?` · requires ${c.prereq}`:""}</span></span>
+          ${inB?`<span class="chip ok">✓ In basket</span>`:`<button class="btn sm ${warn?"secondary":""}" data-add="${c.id}" ${locked?"disabled":""} aria-describedby="${err?"e-"+c.id:warn?"w-"+c.id:""}">+ Add</button>`}</div>
+        ${err?`<div class="rowerr" id="e-${c.id}" role="alert">⛔ Not added: ${err}</div>`: warn&&!locked?`<div class="small" id="w-${c.id}" style="color:var(--warn);margin-top:4px">⚠ ${warn}</div>`:""}
+      </div>`; }).join("") : `<div class="empty"><h3>No courses match “${esc(qi.value)}”</h3><p>Check the spelling or clear the filter.</p><button class="btn secondary" id="clr">Clear filter</button></div>`;
+    const clr = cat.querySelector("#clr"); if (clr) clr.onclick=()=>{ qi.value=""; draw(); qi.focus(); };
+  };
+  qi.oninput = draw; draw();
+  V.onclick = e => {
+    const a = e.target.closest("[data-add]"), r = e.target.closest("[data-rm]");
+    if (a){ const c=item(a.dataset.add); const msg=check(c);
+      if (msg){ errs[c.id]=msg; draw(); const el=document.getElementById("e-"+c.id); el&&el.scrollIntoView({block:"nearest"}); document.querySelector(`[data-add="${c.id}"]`).focus(); return; }
+      delete errs[c.id]; S.basket.push(c.id); save(); render(); toast(`Added ${c.name} (Section ${c.sec}). ${ectsUsed()}/${ECTS_LIMIT} ECTS.`, {undo:()=>{ S.basket=S.basket.filter(x=>x!==c.id); save(); render(); }}); }
+    if (r){ const c=item(r.dataset.rm); const idx=S.basket.indexOf(c.id); S.basket.splice(idx,1); Object.keys(errs).forEach(k=>delete errs[k]); save(); render();
+      toast(`Removed ${c.name}.`, {undo:()=>{ S.basket.splice(idx,0,c.id); save(); render(); }}); }
+    if (e.target.id==="toReview"){ mode="review"; history.pushState({reg:"review"},"","#review"); render(); document.getElementById("main").focus(); }
+  };
+}
+
+function reviewView(V){
+  V.innerHTML = `<section class="card" aria-labelledby="rH"><h2 id="rH">Review your registration</h2>
+   <table><thead><tr><th scope="col">Course</th><th scope="col">Section</th><th scope="col">Time</th><th scope="col">ECTS</th></tr></thead><tbody>
+   ${S.basket.map(id=>{const c=item(id); return `<tr><td>${c.name} <span class="small muted">${c.code}</span></td><td>${c.sec}</td><td>${slot(c)}</td><td>${c.ects}</td></tr>`;}).join("")}
+   <tr><td colspan="3"><strong>Total</strong></td><td><strong>${ectsUsed()} / ${ECTS_LIMIT}</strong></td></tr></tbody></table>
+   <div class="alert info" style="margin-top:12px"><span class="ico" aria-hidden="true">ℹ️</span><span><strong>What happens next:</strong> finalising (<em>kesinleştirme</em>) sends your list to your advisor for approval (<em>danışman onayı</em>). This design lets you <strong>withdraw and make changes until they approve</strong>${UNVERIFIED("Not observed in OBS (A-07B).")}.</span></div>
+   <div class="row"><button class="btn secondary" id="back">← Back to basket</button><span class="spacer"></span><button class="btn" id="submit">Finalise & send to advisor</button></div></section>`;
+  V.querySelector("#back").onclick=()=>{ if (history.state && history.state.reg==="review") { history.back(); return; } mode="basket"; history.replaceState(null,"",location.pathname); render(); };
+  V.querySelector("#submit").onclick=async()=>{
+    if(!S.regWindowOpen){ toast("Registration window is closed. Your basket is saved."); return; }
+    const ok = await confirmDialog({title:"Finalise your registration?", body:`<p>You're finalising <strong>${S.basket.length} courses (${ectsUsed()} ECTS)</strong> and sending them to your advisor.</p><p class="small muted">In this design you can withdraw until your advisor approves.</p>`, ok:"Yes, finalise"});
+    if(!ok) return; S.regStatus="submitted"; S.regSubmittedAt="Tue 24 Nov 2026, 13:07"; save(); mode="status"; history.replaceState(null,"","#status"); render();   // replaces the Review entry: Back now goes to the page before
+    document.getElementById("toasts").innerHTML=""; // old "Undo add" toasts must not change a submitted basket
+    toast("Registration finalised and sent to your advisor.");
+    document.getElementById("main").focus();
+  };
+}
+
+function statusView(V){
+  const st=S.regStatus;
+  V.innerHTML = `<section class="card" aria-labelledby="sH" id="status">
+   ${st==="approved"?`<div class="alert ok"><span class="ico" aria-hidden="true">✅</span><span><strong>Approved by your advisor.</strong> Your Spring 2026-27 registration is complete. The timetable will appear under Courses after the window closes.</span></div>`
+     :`<div class="alert info"><span class="ico" aria-hidden="true">⏳</span><span><strong>Finalised ${S.regSubmittedAt||""}. Waiting for advisor approval.</strong> We'll notify you on the Dashboard when your advisor responds.</span></div>`}
+   <h2 id="sH">Finalised courses</h2>
+   <ul class="clean">${S.basket.map(id=>{const c=item(id); return `<li class="row"><span style="flex:1">${c.name} <span class="small muted">· S${c.sec} · ${slot(c)}</span></span><span>${c.ects} ECTS</span></li>`;}).join("")}</ul>
+   <p><strong>Total: ${ectsUsed()} ECTS</strong></p>
+   ${st==="submitted"?`<div class="row"><button class="btn danger" id="withdraw">Withdraw to make changes</button><span class="small muted">Possible until your advisor approves.</span>${UNVERIFIED("Not observed in OBS (A-07B).")}</div>`
+     :`<p class="small muted">Need a change? Use the add/drop week (opens Mon 22 Feb 2027)${UNVERIFIED("Fictional demo date (A-14B).")}.</p>`}
+  </section>`;
+  const w=V.querySelector("#withdraw"); if(w) w.onclick=async()=>{
+    const ok=await confirmDialog({title:"Withdraw your finalised registration?", body:"<p>Your courses go back to your basket as a draft. <strong>You must finalise again before the deadline (Fri 4 Dec, 23:59).</strong></p>", ok:"Withdraw", danger:true});
+    if(!ok) return; S.regStatus="draft"; save(); mode="basket"; history.replaceState(null,"",location.pathname); render();
+    toast("Withdrawn. You can edit your basket now.", {undo:()=>{ S.regStatus="submitted"; save(); mode="status"; render(); }});
+  };
+}
+
+function render(){ banner(); preconditions(); steps(); const V=document.getElementById("view");
+  if(mode==="review" && !S.basket.length) mode="basket";
+  ({basket:basketView, review:reviewView, status:statusView})[mode](V); }
+render();
+</script>
+</body>
+</html>

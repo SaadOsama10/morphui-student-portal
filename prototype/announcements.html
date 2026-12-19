@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Announcements · OBS Student Hub (Version B prototype)</title>
+<script src="assets/guard.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<!-- Screen 15 Announcements (S14, D-29B): one list instead of pop-ups on page entry (P-29, R-27B) -->
+<main id="main" tabindex="-1">
+  <p class="small" style="margin:0 0 8px"><a href="index.html">← Back to Dashboard</a></p>
+  <h1>Announcements</h1>
+  <p class="sub">All notices in one place, instead of pop-ups that block a page when you open it. Formerly <em>Duyuru/Mesaj Arşivi · Genel Duyurular</em>.</p>
+  <div class="row" style="margin-bottom:12px">
+    <div role="group" aria-label="Show" class="row">
+      <button type="button" class="btn sm" id="fAll" aria-pressed="true">All</button>
+      <button type="button" class="btn sm secondary" id="fUnread" aria-pressed="false">Unread <span id="unreadCount"></span></button>
+    </div>
+    <span class="spacer"></span>
+    <button type="button" class="btn sm ghost" id="markAll">✓ Mark all as read</button>
+  </div>
+  <div id="list"></div>
+  <p class="small muted">Texts and dates are fictional. Notices marked "shown as a pop-up in OBS" correspond to pop-up types observed in OBS (registration closed, e-signed documents, survey data notice). How OBS itself stores or archives announcements was not observed <span class="assume" title="Only the menu labels 'Duyuru/Mesaj Arşivi' and 'Genel Duyurular' were observed (A-51B).">unverified</span>.</p>
+</main>
+<script src="assets/app.js?v=11"></script>
+<script>
+let filter = "all";
+const isRead = id => S.annRead.includes(id);
+function setRead(id, read){
+  S.annRead = S.annRead.filter(x=>x!==id); if (read) S.annRead.push(id); save(); render(); updateBell();
+}
+function updateBell(){ // keep the header badge in step with read/unread changes
+  const n = whatsNew().length + unreadAnnouncements().length, b = document.getElementById("bellBtn");
+  b.setAttribute("aria-label", `What's new and announcements: ${n} unread`);
+  b.innerHTML = `🔔 ${n?`<span class="badge">${n}</span>`:""}`;
+}
+function render(){
+  const un = unreadAnnouncements().length;
+  document.getElementById("unreadCount").textContent = `(${un})`;
+  document.getElementById("fAll").className = "btn sm" + (filter==="all"?"":" secondary");
+  document.getElementById("fUnread").className = "btn sm" + (filter==="unread"?"":" secondary");
+  document.getElementById("fAll").setAttribute("aria-pressed", filter==="all");
+  document.getElementById("fUnread").setAttribute("aria-pressed", filter==="unread");
+  const items = ANNOUNCEMENTS.filter(a => filter==="all" || !isRead(a.id));
+  document.getElementById("list").innerHTML = items.length ? items.map(a => {
+    const r = isRead(a.id);
+    return `<article class="ann ${r?"":"unread"}" aria-labelledby="t-${a.id}">
+      <div class="row"><span class="chip ${r?"neutral":"info"}">${r?"Read":`<span class="unread-dot" aria-hidden="true"></span>Unread`}</span>
+        <span class="small muted">${a.date} · ${a.cat}</span>${a.observedType?`<span class="chip neutral" title="This type of notice appeared as a pop-up in OBS">shown as a pop-up in OBS</span>`:""}</div>
+      <h2 id="t-${a.id}" style="font-size:1.05rem;margin:6px 0">${a.title}</h2>
+      <p style="margin:0 0 8px">${a.body}</p>
+      <div class="row">${a.link?`<a class="btn sm" href="${a.link}" data-open="${a.id}">${a.linkText} →</a>`:""}
+        <button type="button" class="btn sm secondary" data-toggle="${a.id}">${r?"Mark as unread":"Mark as read"}</button></div>
+    </article>`; }).join("")
+    : `<div class="empty"><div class="big" aria-hidden="true">✓</div><h3>No unread announcements</h3><p>New notices will appear here and as a count on the 🔔 bell.</p><button class="btn secondary" id="showAll">Show all announcements</button></div>`;
+  document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => { const id=b.dataset.toggle, wasRead=isRead(id); setRead(id, !wasRead); toast(wasRead?"Marked as unread.":"Marked as read.", {undo:()=>setRead(id, wasRead)}); });
+  document.querySelectorAll("[data-open]").forEach(a => a.addEventListener("click", () => { if(!isRead(a.dataset.open)){ S.annRead.push(a.dataset.open); save(); } }));
+  const sa = document.getElementById("showAll"); if (sa) sa.onclick = () => { filter="all"; render(); };
+}
+document.getElementById("fAll").onclick = () => { filter="all"; render(); };
+document.getElementById("fUnread").onclick = () => { filter="unread"; render(); };
+document.getElementById("markAll").onclick = () => {
+  const before = [...S.annRead]; S.annRead = ANNOUNCEMENTS.map(a=>a.id); save(); render(); updateBell();
+  toast("All announcements marked as read.", {undo:()=>{ S.annRead = before; save(); render(); updateBell(); }});
+};
+render();
+</script>
+</body>
+</html>

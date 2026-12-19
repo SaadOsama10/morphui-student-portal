@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grades · OBS Student Hub (Version B prototype)</title>
+<script src="assets/guard.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<main id="main" tabindex="-1">
+  <h1>Grades</h1>
+  <p class="sub">Grades and averages for one term. Formerly <em>Not Listesi</em> and <em>Dönem Ortalamaları</em>.</p>
+  <div id="termHost"></div>
+  <div id="content"></div>
+</main>
+<script src="assets/app.js?v=11"></script>
+<script>
+const WEIGHTS = {CS201:{Midterm:40,Final:60}, PHYS102:{Midterm:40,Final:60}, MATH201:{Midterm:40,Final:60}, SE201:{"Project report":50,"Project presentation":50}, ENG201:{Midterm:40,Final:60}, ISG101:{Midterm:40,Final:60}};
+const GLOSS = [
+  ["AA – DD","Passing letter grades (AA = 4.0 … DD = 1.0).", true],
+  ["FF","Fail. Course must be repeated.", true],
+  ["DZ","Failed due to attendance (Devamsızlıktan kaldı). You exceeded an absence limit.", true],
+  ["GPA (AGNO)","Cumulative grade point average: Ağırlıklı Genel Not Ortalaması."],
+  ["Term GPA","Average of this term only: Dönem Ortalaması."],
+  ["Make-up exam (Bütünleme)","A second chance exam after the final, for eligible students."],
+];
+document.getElementById("termHost").innerHTML = termSelect("term");
+const termEl = document.getElementById("term");
+
+function render(){
+  const t = TERMS.find(x=>x.id===termEl.value), C = document.getElementById("content");
+  if (t.future){ C.innerHTML = `<section class="card">${emptyFutureTerm("grade list")}</section>`; return wire(); }
+  if (!t.current){ C.innerHTML = `<section class="card">${emptyPastTerm("grades")}</section>`; return wire(); }
+  const focus = location.hash.slice(1);
+  C.innerHTML = `
+  <section class="card" id="gpa" aria-labelledby="gpaH" style="margin-bottom:16px">
+    <h2 id="gpaH">Averages</h2>
+    <div class="grid g3">
+      <div><div class="small muted">Term GPA <button class="btn ghost sm" data-g="Term GPA" aria-label="What is Term GPA?">ⓘ</button></div><div style="font-size:1.4rem"><strong>Not final yet</strong></div><div class="small muted">Calculated after all final grades are released</div></div>
+      <div><div class="small muted">Cumulative GPA (AGNO) <button class="btn ghost sm" data-g="GPA (AGNO)" aria-label="What is AGNO?">ⓘ</button></div><div style="font-size:1.4rem"><strong>3.12</strong> <span class="small muted">/ 4.00 (fictional)</span></div><div class="small muted">After Spring 2025-26</div></div>
+      <div><div class="small muted">ECTS this term</div><div style="font-size:1.4rem"><strong>${COURSES.reduce((s,c)=>s+c.ects,0)}</strong></div><div class="small muted">${COURSES.length} courses</div></div>
+    </div>
+  </section>
+  <section aria-labelledby="cH"><h2 id="cH">Courses</h2>
+  ${COURSES.map(c=>{ const comps = WEIGHTS[c.code]; const g=S.grades[c.code]||{}; const hasNew = Object.values(g).some(v=>v.isNew);
+    const att = attnLevel(c.code);
+    return `<details class="card" id="${c.code}" style="margin-bottom:10px" ${hasNew||focus===c.code?"open":""}>
+      <summary class="row" style="list-style:none"><strong style="flex:1">${c.name} <span class="small muted">· ${c.code} · ${c.ects} ECTS</span></strong>
+        ${hasNew?`<span class="chip new">● New grade</span>`:""}${att.lvl==="warn"||att.lvl==="bad"?`<span class="chip ${att.cls}">${att.label} attendance</span>`:""}
+        <span class="chip neutral">Letter grade: pending</span></summary>
+      <table style="margin-top:10px"><thead><tr><th scope="col">Assessment</th><th scope="col">Weight</th><th scope="col">Result</th></tr></thead><tbody>
+      ${Object.entries(comps).map(([k,w])=>{ const v=g[k]; return `<tr><td>${k}</td><td>${w}%</td><td>${v&&v.released?`<strong>${v.score}</strong> / 100 ${v.isNew?`<span class="chip new">New</span>`:""} <span class="chip ok">✓ Released</span>`:`<span class="chip neutral">⏳ Not graded yet</span> <span class="small muted">${k==="Final"||k==="Project presentation"?"exam in January":"not published yet"}</span>`}</td></tr>`; }).join("")}
+      </tbody></table></details>`; }).join("")}
+  </section>
+  <section class="card" aria-labelledby="glH" style="margin-top:16px"><h2 id="glH">What do the codes mean?</h2>
+    <dl>${GLOSS.map(([k,v,u])=>`<dt><strong>${k}</strong>${u?UNVERIFIED("The OBS grade legend was hidden behind a modal and not read (A-25B, A-02B)."):""}</dt><dd style="margin:0 0 8px">${v}</dd>`).join("")}</dl>
+    <p class="small"><a href="transcript.html">See all completed terms in Transcript →</a> · <a href="documents.html?type=transcript">Need an official transcript? Request it →</a></p></section>`;
+  C.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{ const g=GLOSS.find(x=>x[0]===b.dataset.g); dialog(`<h2 id="dlgT">${g[0]}</h2><p>${g[1]}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Got it</button></div>`); });
+  if (focus){ const el=document.getElementById(focus); if(el){ el.scrollIntoView({block:"center"}); el.classList.add("highlight"); } }
+  // Mark new grades as seen once displayed (the badge stays for this view and clears next visit)
+  let changed=false; Object.values(S.grades).forEach(cs=>Object.values(cs).forEach(v=>{ if(v.isNew){ v.isNew=false; changed=true; } })); if(changed) save();
+}
+function wire(){ const b=document.querySelector("[data-backcurrent]"); if(b) b.onclick=()=>{ termEl.value=TERMS.find(t=>t.current).id; render(); toast("Showing the current term: Fall 2026-27."); }; }
+termEl.onchange = render;
+render();
+</script>
+</body>
+</html>

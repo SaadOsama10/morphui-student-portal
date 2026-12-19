@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'">
+<meta name="robots" content="noindex">
+<title>Reset link sent (demo prototype) · OBS Student Hub</title>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<!-- Screen 05 Reset link sent (D-26B) -->
+<body data-title="titleResetSent" class="pl" data-leave-if-signed-in>
+<main id="main" class="pl-main" tabindex="-1">
+  <div class="pl-card" id="sent" hidden>
+    <h1 data-t="h1Sent"></h1>
+    <p id="sentTo"></p>
+    <div class="alert warn"><span class="ico" aria-hidden="true">⚠️</span><span><strong data-t="sentDemo"></strong></span></div>
+    <h2 style="font-size:1.05rem" data-t="sentNext"></h2>
+    <ol style="padding-left:20px;margin-top:0">
+      <li data-t="sentStep1"></li>
+      <li data-t="sentStep2"></li>
+      <li><span data-t="sentStep3"></span> <span data-unverified></span></li>
+    </ol>
+    <p class="small muted"><span data-t="sentNoteFlow"></span> <span data-unverified></span></p>
+    <div class="row">
+      <button type="button" class="btn secondary" id="resend" aria-describedby="resendState" data-t="resend"></button>
+      <span class="small muted" id="resendState" aria-live="polite"></span>
+    </div>
+    <p style="margin-top:16px"><a class="btn backlink" href="signin.html" data-t="backToLogin"></a></p>
+  </div>
+  <div class="pl-card" id="none" hidden>
+    <h1 data-t="h1Sent"></h1>
+    <p data-t="sentNone"></p>
+    <div class="row"><a class="btn" href="forgot-password.html" data-t="startReset"></a> <a class="btn secondary backlink" href="signin.html" data-t="backToLogin"></a></div>
+  </div>
+  <details class="pl-card pl-democtl" style="margin-top:16px">
+    <summary data-t="demoCtl"></summary>
+    <p class="small" style="margin:8px 0 0;padding:4px 6px;background:#f3ecfa;border-radius:6px">Screen (Version A name): <strong>05 Reset link sent</strong></p>
+  </details>
+</main>
+<script src="assets/prelogin.js?v=12"></script>
+<script>
+if (getAuth().signedIn) location.replace(nextTarget());
+preloginChrome("main");
+// Reached only after a valid demo request on 03 (a session flag, no data). Direct visits get a neutral state.
+const requested = sessionStorage.getItem(RESET_FLAG) === "1";
+document.getElementById(requested ? "sent" : "none").hidden = false;
+const nx = new URLSearchParams(location.search).get("next");
+if (nx && SAFE_NEXT.test(nx)) document.querySelectorAll("a.backlink").forEach(a => a.href = "signin.html?next=" + encodeURIComponent(nx));
+
+// Resend with a cooldown (design choice) and honest demo feedback
+const COOLDOWN = 30; let left = COOLDOWN, iv = null;
+const btn = document.getElementById("resend"), state = document.getElementById("resendState");
+function startCooldown() {
+  left = COOLDOWN; btn.disabled = true;
+  clearInterval(iv); iv = setInterval(() => { left--; paint(); if (left <= 0) { clearInterval(iv); btn.disabled = false; paint(); } }, 1000);
+  paint();
+}
+function paint() { state.textContent = btn.disabled ? t("resendWait", left) : ""; }
+btn.onclick = () => { plToast(t("resendDone")); startCooldown(); };
+onLangChange = () => { document.getElementById("sentTo").textContent = t("sentTo", maskEmail(DEMO_RESET_EMAIL)); paint(); };
+applyLang();
+if (requested) startCooldown();   // the first link was "just sent"
+document.getElementById("main").focus();
+</script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+/* Student Hub, Version B prototype. Shared styles (D-15B accessibility baseline) */
+:root{
+  --bg:#f5f6f8; --surface:#fff; --text:#1b1f24; --muted:#565e6a; --line:#dde1e6;
+  --brand:#1d4e89; --brand-ink:#fff; --brand-soft:#e7eef8;
+  --ok:#1f6f3f; --ok-soft:#e5f3ea; --warn:#8a5300; --warn-soft:#fff3db;
+  --bad:#a4161a; --bad-soft:#fde8e8; --info:#1d4e89; --info-soft:#e7eef8;
+  --radius:12px; --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+  --focus:0 0 0 3px #fff,0 0 0 5px #1d4e89;
+  font-size:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+a{color:var(--brand)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.skip{position:absolute;left:-999px;top:8px;background:#000;color:#fff;padding:8px 12px;z-index:100}
+.skip:focus{left:8px}
+
+/* Header + nav (D-02B) */
+.topbar{background:var(--brand);color:var(--brand-ink);position:sticky;top:0;z-index:20}
+.topbar .inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:10px 16px}
+.logo{font-weight:700;color:#fff;text-decoration:none;white-space:nowrap}
+.logo small{font-weight:400;opacity:.85}
+.mainnav{display:flex;gap:4px;flex:1}
+.mainnav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;opacity:.9}
+.mainnav a:hover{background:rgba(255,255,255,.12)}
+.mainnav a[aria-current=page]{background:#fff;color:var(--brand);opacity:1;font-weight:600}
+.tools{display:flex;gap:8px;align-items:center}
+.iconbtn{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.iconbtn:hover{background:rgba(255,255,255,.24)}
+.kbd{font-size:.75rem;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:0 4px}
+.badge{background:#ffd166;color:#1b1f24;border-radius:999px;font-size:.75rem;padding:0 6px;font-weight:700}
+.timer{font-variant-numeric:tabular-nums}
+
+/* Mobile bottom tab bar */
+.tabbar{display:none}
+@media (max-width:767px){
+  .mainnav,.hide-sm{display:none}
+  .tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:20}
+  .tabbar a{flex:1;text-align:center;font-size:.72rem;padding:6px 2px 8px;color:var(--muted);text-decoration:none}
+  .tabbar a span{display:block;font-size:1.2rem}
+  .tabbar a[aria-current=page]{color:var(--brand);font-weight:700}
+  main{padding-bottom:84px!important}
+}
+
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.55rem;margin:.2em 0 .1em}
+h2{font-size:1.15rem;margin:0 0 .6em}
+h3{font-size:1rem;margin:0 0 .3em}
+.sub{color:var(--muted);margin:0 0 18px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.card.attn{border-left:5px solid var(--warn)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+ul.clean{list-style:none;margin:0;padding:0}
+ul.clean>li{padding:10px 0;border-top:1px solid var(--line)}
+ul.clean>li:first-child{border-top:0}
+
+/* Buttons */
+.btn{font:inherit;border-radius:8px;padding:8px 14px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.btn:hover{filter:brightness(1.1)}
+.btn.secondary{background:#fff;color:var(--brand)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--brand)}
+.btn.danger{background:#fff;color:var(--bad);border-color:var(--bad)}
+.btn[disabled],.btn[aria-disabled=true]{opacity:.5;cursor:not-allowed}
+.btn.sm{padding:4px 10px;min-height:32px;font-size:.875rem}
+
+/* Status chips: always icon + text, never colour alone */
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.info{background:var(--info-soft);color:var(--info)}
+.chip.neutral{background:#eef0f3;color:#3d444d}
+.chip.new{background:#ffd166;color:#1b1f24}
+
+/* Term selector (D-04B) */
+.termsel{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+select,input[type=text],input[type=search],textarea{font:inherit;padding:8px 10px;border:1px solid #9aa3ae;border-radius:8px;background:#fff;color:var(--text)}
+label{font-weight:600}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{font:inherit;background:none;border:0;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;color:var(--muted)}
+.tabs button[aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand);font-weight:700}
+
+/* Empty state (D-05B) */
+.empty{text-align:center;padding:36px 16px;color:var(--muted)}
+.empty .big{font-size:2.2rem}
+.empty h3{color:var(--text)}
+
+/* Timeline / steps (D-10B, D-11B) */
+.steps{display:flex;gap:0;list-style:none;padding:0;margin:12px 0}
+.steps li{flex:1;text-align:center;position:relative;font-size:.85rem;color:var(--muted);padding-top:30px}
+.steps li::before{content:attr(data-n);position:absolute;top:0;left:50%;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;border:2px solid #9aa3ae;background:#fff;line-height:22px;font-weight:700;color:#3d444d;z-index:1}
+.steps li::after{content:"";position:absolute;top:12px;left:-50%;width:100%;height:2px;background:#c5cbd3}
+.steps li:first-child::after{display:none}
+.steps li.done{color:var(--ok)} .steps li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.current{color:var(--brand);font-weight:700} .steps li.current::before{border-color:var(--brand);background:var(--brand);color:#fff}
+.steps li.cancel{color:var(--bad)} .steps li.cancel::before{content:"✕";background:var(--bad);border-color:var(--bad);color:#fff}
+
+/* Meter (D-08B) */
+.meter{height:10px;border-radius:6px;background:#e6e9ee;overflow:hidden;margin:6px 0}
+.meter>span{display:block;height:100%;background:var(--ok)}
+.meter.warn>span{background:#d18a00}
+.meter.bad>span{background:var(--bad)}
+
+/* Tables */
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+
+/* Timetable grid */
+.tt{display:grid;grid-template-columns:64px repeat(5,1fr);gap:4px}
+.tt .h{font-weight:700;text-align:center;padding:6px;font-size:.85rem}
+.tt .h.today{color:var(--brand);background:var(--brand-soft);border-radius:6px}
+.tt .t{font-size:.8rem;color:var(--muted);padding-top:4px}
+.tt .slot{min-height:44px;border-radius:6px}
+.tt .cls{background:var(--brand-soft);border-left:4px solid var(--brand);padding:4px 6px;font-size:.8rem}
+@media (max-width:767px){.tt{display:none}.ttlist{display:block!important}}
+.ttlist{display:none}
+
+/* Alerts & error summary */
+.alert{border-radius:10px;padding:12px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start}
+.alert.info{background:var(--info-soft)} .alert.warn{background:var(--warn-soft)} .alert.bad{background:var(--bad-soft)} .alert.ok{background:var(--ok-soft)}
+.alert .ico{font-size:1.2rem;line-height:1.2}
+.field{margin:0 0 14px}
+.field .hint{font-size:.85rem;color:var(--muted);margin:2px 0 6px}
+.field .err{color:var(--bad);font-size:.875rem;font-weight:600;margin-top:4px}
+.field.invalid input,.field.invalid select,.field.invalid textarea{border-color:var(--bad);border-width:2px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 14px 4px;margin:0 0 14px}
+fieldset.invalid{border-color:var(--bad);border-width:2px}
+legend{font-weight:700;padding:0 6px}
+.radiocards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:10px}
+.radiocards label{font-weight:400;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;gap:8px;cursor:pointer}
+.radiocards input:checked+span{font-weight:700}
+.radiocards label:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+
+/* Course rows (registration) */
+.course{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.course.error{border:2px solid var(--bad);background:#fffafa}
+.course.inbasket{border-color:var(--ok);background:#fbfffc}
+.course .rowerr{color:var(--bad);font-weight:600;font-size:.875rem;margin-top:6px}
+
+/* Toasts (D-12B) */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center}
+@media (max-width:767px){#toasts{bottom:80px}}
+.toast{background:#1b1f24;color:#fff;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw}
+.toast button{background:none;border:0;color:#9cc7ff;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+
+/* Dialog + palette */
+.backdrop{position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:10vh 12px}
+.dialog{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.palette input{width:100%;font-size:1.05rem;padding:12px}
+.palette ul{list-style:none;margin:10px 0 0;padding:0;max-height:50vh;overflow:auto}
+.palette li a{display:block;padding:10px;border-radius:8px;text-decoration:none;color:var(--text)}
+.palette li a small{color:var(--muted)}
+.palette li[aria-selected=true] a,.palette li a:hover{background:var(--brand-soft)}
+
+/* Demo control panel (prototype only) */
+.demo{position:fixed;right:12px;bottom:12px;z-index:40}
+@media (max-width:767px){.demo{bottom:72px}}
+.demo>button{background:#5b2a86;color:#fff;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-size:.85rem;cursor:pointer;box-shadow:var(--shadow)}
+.demo .panel{position:absolute;right:0;bottom:44px;background:#fff;border:2px dashed #5b2a86;border-radius:12px;padding:12px;width:280px;font-size:.85rem}
+.demo .panel button{display:block;width:100%;text-align:left;margin:4px 0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#faf7ff;cursor:pointer}
+.proto-note{font-size:.8rem;color:#5b2a86;border:1px dashed #5b2a86;border-radius:8px;padding:6px 10px;margin:0 0 14px;background:#faf7ff}
+.highlight{animation:hl 2.4s ease}
+@keyframes hl{0%{box-shadow:0 0 0 4px #ffd166}100%{box-shadow:var(--shadow)}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+details summary{cursor:pointer}
+.mainnav a,.iconbtn,.logo{white-space:nowrap}
+@media (max-width:1060px){.hide-sm{display:none}.mainnav a{padding:8px 8px}}
+.assume{display:inline-block;font-size:.7rem;font-weight:700;color:#5b2a86;border:1px dashed #5b2a86;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:middle;background:#faf7ff;cursor:help}
+/* Pre-login screens (D-17B…D-23B) */
+body.pl{background:var(--bg)}
+.pl-head{background:var(--brand);color:#fff}
+.pl-inner{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.pl-logo{font-weight:700;flex:1}.pl-logo small{font-weight:400;opacity:.85}
+.pl-head .btn.secondary{background:#fff;color:var(--brand);border-color:#fff}
+.pl-demo{max-width:560px;margin:12px auto 0;padding:10px 14px;border:2px dashed #8a5300;background:var(--warn-soft);color:#4a2d00;border-radius:10px;display:flex;gap:8px;font-size:.92rem}
+@media (max-width:600px){.pl-demo{margin:12px 12px 0}}
+.pl-main{max-width:560px;margin:0 auto;padding:16px}
+.pl-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.pl-card h1{font-size:1.4rem;margin-top:0}
+.pl-or{display:flex;align-items:center;gap:10px;color:var(--muted);margin:16px 0;font-size:.9rem}
+.pl-or::before,.pl-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.pl-demoacct{margin-top:16px;border:1px dashed #5b2a86;background:#faf7ff;border-radius:10px;padding:10px 12px}
+.pl-choice{margin:12px 0}.pl-choice .btn{min-width:200px;justify-content:center}.pl-choice p{margin:4px 0 0}
+.pl-democtl summary{font-weight:700;color:#5b2a86}
+.pl input[type=text],.pl input[type=password]{min-height:44px}
+.pl .btn{min-height:44px}
+.field.invalid input{border-color:var(--bad);border-width:2px}
+/* Focus ring that stays visible on the dark header bars (bug fix, Step 13) */
+.topbar :focus-visible,.pl-head :focus-visible{box-shadow:0 0 0 2px #1d4e89,0 0 0 5px #ffd166;outline:none}
+/* Compact hub header on phones so Sign out stays reachable (bug fix, Step 13) */
+@media (max-width:767px){
+  .logo small{display:none}
+  .topbar .inner{gap:8px;padding:8px 10px}
+  .tools{gap:4px}
+  .iconbtn{padding:8px 7px}
+}
+#toasts{width:max-content;max-width:92vw}
+/* Pre-existing bug found in Step 13: two-column page layouts (Registration, Documents) squeezed on phones */
+@media (max-width:767px){
+  main .grid[style*="grid-template-columns"]{grid-template-columns:1fr!important}
+  main aside[style*="sticky"]{position:static!important}
+}
+/* Hub footer (Step 16): a second route to All services, search, Today and sign-out on every page, incl. phones */
+.hubfoot{border-top:1px solid var(--line);background:#fff;margin-top:8px}
+.hubfoot .inner{max-width:1180px;margin:0 auto;padding:14px 16px;font-size:.9rem;color:var(--muted)}
+@media (max-width:767px){.hubfoot{padding-bottom:124px}}
+/* Prompt 14: the desktop nav now lists every built Version-A screen; it scrolls sideways instead of wrapping */
+.mainnav{overflow-x:auto;scrollbar-width:thin}
+.mainnav a{padding:8px 10px;font-size:.95rem}
+@media (max-width:767px){.tabbar a{font-size:.66rem;line-height:1.15}}
+/* Prompt 14 fix: with 7 Version-A names the nav doesn't fit beside the tools below ~1240 px → own full-width row, wrapping */
+@media (min-width:768px) and (max-width:1240px){
+  .topbar .inner{flex-wrap:wrap;row-gap:6px}
+  .mainnav{order:3;flex-basis:100%;flex-wrap:wrap;overflow:visible}
+  .logo{flex:1}
+}
+/* Pre-existing bug found in Prompt 14 re-test: the 5-column exam table overflowed at 375 px → stacked rows on phones */
+@media (max-width:767px){
+  #panel table,#panel thead,#panel tbody,#panel tr,#panel td,#panel th{display:block;width:100%}
+  #panel thead{position:absolute;left:-9999px}
+  #panel tr{border-bottom:1px solid var(--line);padding:8px 0}
+  #panel td{border:0;padding:2px 0}
+}
+/* Prompt 17 fix: e-mail inputs (Forgot password) get the same look and 44 px height as other fields */
+input[type=email]{font:inherit;padding:8px 10px;border:1px solid #9aa3ae;border-radius:8px;background:#fff;color:var(--text)}
+.pl input[type=email]{min-height:44px}
+.field.invalid input[type=email]{border-color:var(--bad);border-width:2px}
+/* Prompt 18: 11 nav items → the desktop nav always sits on its own wrapping row; header link buttons look like icon buttons */
+@media (min-width:768px){ .topbar .inner{flex-wrap:wrap;row-gap:6px} .mainnav{order:3;flex-basis:100%;flex-wrap:wrap;overflow:visible} .logo{flex:1} }
+a.iconbtn{text-decoration:none}
+.unread-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--brand);margin-right:4px}
+.ann{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.ann.unread{border-left:5px solid var(--brand);background:#fbfdff}
+.helpq{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+.helpq summary{padding:12px 14px;font-weight:600}
+.helpq > div{padding:0 14px 12px}
+dl.kv{display:grid;grid-template-columns:minmax(120px,40%) 1fr;gap:6px 12px;margin:0}
+dl.kv dt{color:var(--muted)} dl.kv dd{margin:0}

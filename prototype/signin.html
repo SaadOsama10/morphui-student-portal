@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Demo safety: block any form submission or network request from this page -->
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'">
+<meta name="robots" content="noindex">
+<title>Login (demo prototype) · OBS Student Hub</title>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body data-title="titleSignin" class="pl" data-leave-if-signed-in>
+<main id="main" class="pl-main">
+  <div class="pl-card">
+    <h1 data-t="h1Signin"></h1>
+    <div id="errSummary"></div>
+
+    <form id="f" novalidate autocomplete="on">
+      <fieldset id="fs-prog" aria-describedby="prog-remember">
+        <legend data-t="progLegend"></legend>
+        <div class="radiocards" style="grid-template-columns:1fr">
+          <label><input type="radio" name="prog" value="degree" aria-describedby="prog-degree-help"><span><span data-t="progDegree"></span><br><span class="small muted" id="prog-degree-help" data-t="progDegreeHelp"></span></span></label>
+          <label><input type="radio" name="prog" value="formation" aria-describedby="prog-form-help"><span><span data-t="progForm"></span><br><span class="small muted" id="prog-form-help" data-t="progFormHelp"></span></span></label>
+        </div>
+        <p class="small muted" id="prog-remember" style="margin:0 0 8px"><span data-t="progRemember"></span> <span id="formationNote" hidden data-t="formationNote"></span></p>
+        <div class="err" id="err-prog" hidden></div>
+      </fieldset>
+
+      <p class="small muted" style="margin:0 0 10px"><span data-t="demoNoteForm"></span> <span data-unverified></span></p>
+
+      <div class="field" id="fld-user">
+        <label for="user" data-t="user"></label>
+        <input type="text" id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="err-user" style="width:100%">
+        <div class="err" id="err-user" hidden></div>
+      </div>
+
+      <div class="field" id="fld-pass">
+        <label for="pass" data-t="pass"></label>
+        <div class="row" style="flex-wrap:nowrap;gap:6px">
+          <input type="password" id="pass" name="password" autocomplete="current-password" aria-describedby="caps err-pass" style="flex:1;min-width:0">
+          <button type="button" class="btn secondary" id="togglePass" aria-controls="pass" aria-pressed="false"></button>
+        </div>
+        <div class="hint" id="caps" hidden><span aria-hidden="true">⇪</span> <span data-t="caps"></span></div>
+        <div class="err" id="err-pass" hidden></div>
+      </div>
+
+      <div class="row">
+        <button class="btn" type="submit" id="submitBtn" style="min-width:140px;justify-content:center" data-t="signin"></button>
+        <span class="spacer"></span>
+        <a href="#" id="forgot" data-t="forgot"></a> <span data-unverified></span>
+      </div>
+    </form>
+
+    <div class="pl-or"><span data-t="or"></span></div>
+    <button type="button" class="btn secondary" id="edevlet" style="width:100%;justify-content:center" data-t="edevlet"></button>
+
+    <aside class="pl-demoacct" aria-labelledby="demoH">
+      <h2 id="demoH" style="font-size:1rem;margin:0 0 4px" data-t="demoTitle"></h2>
+      <dl class="small" style="margin:0 0 8px">
+        <dt data-t="demoUser" style="display:inline;font-weight:700"></dt>: <dd style="display:inline;margin:0"><code id="demoU"></code></dd><br>
+        <dt data-t="demoPass" style="display:inline;font-weight:700"></dt>: <dd style="display:inline;margin:0"><code id="demoP"></code></dd>
+      </dl>
+      <button type="button" class="btn sm secondary" id="fillDemo" data-t="fillDemo"></button>
+    </aside>
+  </div>
+
+  <section class="pl-card" aria-labelledby="annH" style="margin-top:16px">
+    <h2 id="annH" data-t="announcements" style="font-size:1.05rem"></h2>
+    <ul class="clean small">
+      <li><a href="#" data-planned data-t="ann1"></a></li>
+    </ul>
+    <p class="small" style="margin:8px 0 0"><a href="#" data-planned data-t="staff"></a> · <a href="#" data-planned data-t="coord"></a></p>
+  </section>
+
+  <details class="pl-card pl-democtl" style="margin-top:16px">
+    <summary data-t="demoCtl"></summary>
+    <p class="small" style="margin:8px 0 0;padding:4px 6px;background:#f3ecfa;border-radius:6px">Screen (Version A name): <strong id="screenTag">01 Login</strong></p>
+    <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="otherSession"> <span data-t="demoOther"></span></label>
+    <p class="small muted" id="otherState" style="margin:4px 0 8px"></p>
+    <button type="button" class="btn sm danger" id="resetAll" data-t="demoReset"></button>
+  </details>
+</main>
+<script src="assets/prelogin.js?v=12"></script>
+<script>
+// R-33a: in the same browser, an existing session goes straight to the hub (no lockout).
+if (getAuth().signedIn) location.replace(nextTarget());
+
+preloginChrome("main");
+const f = document.getElementById("f"), user = document.getElementById("user"), pass = document.getElementById("pass");
+const tog = document.getElementById("togglePass");
+document.getElementById("demoU").textContent = DEMO_ACCOUNT.user;
+document.getElementById("demoP").textContent = DEMO_ACCOUNT.pass;
+
+// Remembered programme type (D-17B)
+const savedProg = localStorage.getItem(PROG_KEY);
+if (savedProg) f.querySelector(`input[name=prog][value=${savedProg}]`).checked = true;
+const progVal = () => (f.querySelector("input[name=prog]:checked") || {}).value;
+function syncProg() { document.getElementById("formationNote").hidden = progVal() !== "formation"; }
+syncProg();
+
+// Show/hide password (D-18B)
+function paintToggle() {
+  const shown = pass.type === "text";
+  tog.textContent = shown ? t("hide") : t("show");
+  tog.setAttribute("aria-label", shown ? t("hideAria") : t("showAria"));
+  tog.setAttribute("aria-pressed", String(shown));
+}
+tog.onclick = () => { pass.type = pass.type === "password" ? "text" : "password"; paintToggle(); pass.focus(); };
+
+// Caps Lock hint
+const caps = document.getElementById("caps");
+pass.addEventListener("keyup", e => { if (e.getModifierState) caps.hidden = !e.getModifierState("CapsLock"); });
+pass.addEventListener("blur", () => { caps.hidden = true; });
+
+// Errors tied to fields (D-19B): inline message + aria-invalid + summary that receives focus
+let tried = false, lastWrong = false;
+const FIELDS = { prog: "fs-prog", user: "fld-user", pass: "fld-pass" };
+function setErr(k, msg) {
+  const el = document.getElementById("err-" + k); el.hidden = !msg; el.textContent = msg ? "⛔ " + msg : "";
+  document.getElementById(FIELDS[k]).classList.toggle("invalid", !!msg);
+  const input = k === "prog" ? null : document.getElementById(k);
+  if (input) { if (msg) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid"); }
+}
+function fieldErrors() {
+  const e = [];
+  if (!progVal()) e.push(["prog", t("errProg")]);
+  if (!user.value.trim()) e.push(["user", t("errUser")]);
+  if (!pass.value) e.push(["pass", t("errPass")]);
+  return e;
+}
+function showSummary(html, focus) {
+  const box = document.getElementById("errSummary");
+  box.innerHTML = html ? `<div class="alert bad" role="alert" tabindex="-1" id="sumBox"><span class="ico" aria-hidden="true">⛔</span><div>${html}</div></div>` : "";
+  box.querySelectorAll("[data-jump]").forEach(a => a.onclick = ev => { ev.preventDefault();
+    const w = document.getElementById(a.dataset.jump); const i = w.querySelector("input"); i && i.focus(); });
+  if (html && focus) document.getElementById("sumBox").focus();
+  // Screen naming (Prompt 14): this page is "01 Login"; with errors showing it is the state "02 Login error"
+  document.body.dataset.title = html ? "titleSigninError" : "titleSignin";
+  document.title = t(document.body.dataset.title);
+  const tag = document.getElementById("screenTag"); if (tag) tag.textContent = html ? "02 Login error" : "01 Login";
+}
+function renderFieldErrors(focus) {
+  const errs = fieldErrors();
+  Object.keys(FIELDS).forEach(k => { const e = errs.find(x => x[0] === k); setErr(k, e && e[1]); });
+  showSummary(errs.length ? `<strong>${t("errSummary", errs.length)}</strong><ul style="margin:4px 0 0;padding-left:18px">${errs.map(e => `<li><a href="#${FIELDS[e[0]]}" data-jump="${FIELDS[e[0]]}">${e[1]}</a></li>`).join("")}</ul>` : "", focus);
+  return errs.length === 0;
+}
+function renderWrong() {
+  showSummary(`<strong>${t("errWrong")}</strong><br><a href="#" id="forgot2">${t("errWrongHelp")}</a> <span class="small">${t("errWrongDemo")}</span>`, true);
+  const f2 = document.getElementById("forgot2"); if (f2) f2.href = forgotHref();
+}
+f.addEventListener("input", () => { if (tried && !lastWrong) renderFieldErrors(false); });
+f.addEventListener("change", e => {
+  syncProg();
+  if (e.target.name === "prog") localStorage.setItem(PROG_KEY, progVal());
+  if (tried && !lastWrong) renderFieldErrors(false);
+});
+
+f.addEventListener("submit", e => {
+  e.preventDefault();               // never submitted anywhere (CSP form-action 'none' as a second guard)
+  tried = true; lastWrong = false;
+  if (!renderFieldErrors(true)) return;
+  const ok = user.value.trim().toLowerCase() === DEMO_ACCOUNT.user && pass.value === DEMO_ACCOUNT.pass;
+  pass.value = "";                  // the typed password is discarded immediately, in every case
+  if (pass.type === "text") { pass.type = "password"; paintToggle(); }
+  if (!ok) { lastWrong = true; renderWrong(); pass.focus(); return; }   // username kept, password cleared + focused
+  const nxt = nextTarget();
+  user.value = "";                  // nothing typed is kept
+  if (getAuth().otherSession) { sessionStorage.setItem("studentHubB_pending", "1");
+    location.replace("already-signed-in.html?next=" + encodeURIComponent(nxt)); return; }
+  setAuth({ signedIn: true });
+  plToast(t("signedInOk"));
+  location.replace(nxt);   // S0 is not kept in history, so Back from the hub doesn't bounce through sign-in
+});
+
+document.getElementById("fillDemo").onclick = () => {
+  if (!progVal()) { f.querySelector("input[name=prog][value=degree]").checked = true; localStorage.setItem(PROG_KEY, "degree"); syncProg(); }
+  user.value = DEMO_ACCOUNT.user; pass.value = DEMO_ACCOUNT.pass; if (tried) renderFieldErrors(false);
+  document.getElementById("submitBtn").focus();
+};
+document.getElementById("edevlet").onclick = () => plToast(t("edevletDemo"));
+// Prompt 17: "Forgot password?" now opens 03 Forgot password (keeps ?next= so the student returns to the same page)
+function forgotHref(){ const n = new URLSearchParams(location.search).get("next"); return "forgot-password.html" + (n && SAFE_NEXT.test(n) ? "?next=" + encodeURIComponent(n) : ""); }
+document.getElementById("forgot").href = forgotHref();
+document.querySelectorAll("[data-planned]").forEach(a => a.onclick = e => { e.preventDefault(); plToast(t("notInProto")); });
+
+// Demo controls
+const other = document.getElementById("otherSession");
+function paintOther() { other.checked = !!getAuth().otherSession; document.getElementById("otherState").textContent = other.checked ? t("demoOtherOn") : t("demoOtherOff"); }
+other.onchange = () => { setAuth({ otherSession: other.checked }); paintOther(); };
+document.getElementById("resetAll").onclick = () => {
+  [AUTH_KEY, LANG_KEY, PROG_KEY, "studentHubB_v2"].forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); location.reload(); };
+
+onLangChange = () => { paintToggle(); paintOther(); if (tried) { if (lastWrong) renderWrong(); else renderFieldErrors(false); } };
+applyLang();
+</script>
+</body>
+</html>

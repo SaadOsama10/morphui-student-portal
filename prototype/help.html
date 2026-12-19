@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help · OBS Student Hub (Version B prototype)</title>
+<script src="assets/guard.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<!-- Screen 12 Help (S12, D-27B). Answers only state behaviour observed in OBS or built in this prototype; the rest is tagged. -->
+<main id="main" tabindex="-1">
+  <p class="small" style="margin:0 0 8px"><a href="index.html" id="backDash">← Back to Dashboard</a></p>
+  <div class="row"><h1 id="h1" style="flex:1">Help</h1>
+    <button type="button" class="btn sm secondary" id="helpLang" aria-describedby="langNote"></button></div>
+  <p class="sub" id="intro"></p>
+  <p class="small muted" id="langNote" style="margin-top:-10px"></p>
+  <div class="field"><label for="q" id="qLabel"></label><br>
+    <input type="search" id="q" style="width:min(520px,100%)" aria-describedby="resultCount" autocomplete="off">
+    <div class="hint" id="resultCount" aria-live="polite"></div></div>
+  <section aria-labelledby="topicsH"><h2 id="topicsH" class="sr-only"></h2><div id="topics"></div></section>
+  <section class="card" aria-labelledby="contactH" style="margin-top:16px">
+    <h2 id="contactH"></h2>
+    <ul class="clean" id="contacts"></ul>
+  </section>
+</main>
+<script src="assets/app.js?v=11"></script>
+<script>
+const LANG_KEY = "studentHubB_lang";   // same language preference as the Login screens and 16 Account
+let L = localStorage.getItem(LANG_KEY) === "tr" ? "tr" : "en";
+const UV = (why) => `<span class="assume" title="${why}">${L==="en"?"unverified":"doğrulanmadı"}</span>`;
+const UI = {
+  en:{h1:"Help", intro:"Answers to common questions, with a link to the screen that solves each one.", qLabel:"Search help", ph:"e.g. password, exam room, absence, transcript", topics:"Help topics",
+      count:n=>`${n} topic${n===1?"":"s"} shown`, none:q=>`No help topics match “${q}”. Try another word, or use the contact options below.`, contact:"Still stuck? Contact", lang:"Türkçe", langNote:"Help is available in Turkish and English. The setting is shared with the Login screens and Account.", back:"← Back to Dashboard", open:"Open"},
+  tr:{h1:"Yardım", intro:"Sık sorulan sorular ve her birini çözen ekrana bağlantı.", qLabel:"Yardımda ara", ph:"örn. şifre, sınav salonu, devamsızlık, transkript", topics:"Yardım konuları",
+      count:n=>`${n} konu gösteriliyor`, none:q=>`“${q}” ile eşleşen konu yok. Başka bir kelime deneyin veya aşağıdaki iletişim seçeneklerini kullanın.`, contact:"Hâlâ sorun mu var? İletişim", lang:"English", langNote:"Yardım Türkçe ve İngilizce olarak kullanılabilir. Bu ayar Giriş ekranları ve Hesap ile ortaktır.", back:"← Gösterge paneline dön", open:"Aç"},
+};
+// [id, EN question, EN answer, TR question, TR answer, link, keywords]
+const TOPICS = [
+ ["login","I can't log in","Use <strong>Forgot password?</strong> on the Login screen, or log in with e-Devlet. If you forgot your password, you need to log out first.","Giriş yapamıyorum","Giriş ekranında <strong>Şifremi unuttum</strong> bağlantısını kullanın veya e-Devlet ile giriş yapın. Şifrenizi unuttuysanız önce çıkış yapmanız gerekir.","account.html","password şifre login giriş e-devlet forgot unuttum"],
+ ["session","I was logged out unexpectedly","Sessions end after 60 minutes without activity. The clock in the header shows the time left; click it to extend. Your course basket is saved.","Beklenmedik şekilde çıkış yapıldı","Oturumlar 60 dakika işlem yapılmazsa sona erer. Üst çubuktaki saat kalan süreyi gösterir; uzatmak için tıklayın. Ders sepetiniz kaydedilir.","account.html","session oturum timeout zaman aşımı logged out çıkış süre"],
+ ["elsewhere","It says I'm already signed in elsewhere","OBS allows one session at a time. Choose <strong>Continue here</strong> to end the other session, or Cancel to keep it.","Başka bir yerde oturum açık diyor","OBS aynı anda tek oturuma izin verir. Diğer oturumu kapatmak için <strong>Burada devam et</strong>'i, korumak için Vazgeç'i seçin.","account.html","already signed in elsewhere başka yerde oturum açık single session tek oturum"],
+ ["room","Where is my exam and in which room?","Open <strong>Exam calendar</strong>: upcoming exams show date, time, room code and whether you are eligible to sit the exam.","Sınavım ne zaman ve hangi salonda?","<strong>Sınav takvimi</strong>'ni açın: yaklaşan sınavlar tarih, saat, salon kodu ve sınava girip giremeyeceğinizi gösterir.","courses.html#exams","exam sınav room salon derslik date tarih eligible girebilir"],
+ ["absence","How many classes can I miss?","Each course has two limits: at most 30% of theory hours and 20% of practice (lab) hours. <strong>Attendance</strong> shows the hours you have left. What happens if you exceed a limit is not confirmed here.","Kaç derse gelmeyebilirim?","Her dersin iki sınırı vardır: teorik saatlerin en fazla %30'u ve uygulama (lab) saatlerinin %20'si. <strong>Devamsızlık</strong> kalan saatlerinizi gösterir. Sınırı aşınca ne olacağı burada doğrulanmamıştır.","courses.html#attendance","absence devamsızlık attendance yoklama limit sınır 30 20"],
+ ["register","How do I register for courses?","In <strong>Course registration</strong>, add courses to your basket, review, then finalise (kesinleştir). Your advisor then approves (danışman onayı).","Derslere nasıl kayıt olurum?","<strong>Ders kaydı</strong>'nda dersleri sepete ekleyin, gözden geçirin ve kesinleştirin. Ardından danışmanınız onaylar.","registration.html","registration ders kayıt course basket sepet advisor danışman approve onay kesinleştir"],
+ ["document","How do I get a student certificate or transcript?","Use <strong>Document request</strong>. Documents are e-signed PDFs with a QR code, in Turkish or English.","Öğrenci belgesi veya transkripti nasıl alırım?","<strong>Belge talebi</strong>'ni kullanın. Belgeler QR kodlu, e-imzalı PDF olarak Türkçe veya İngilizce verilir.","documents.html","certificate belge öğrenci belgesi transcript transkript document e-signed e-imza"],
+ ["grades","What do grade codes and AGNO mean?","<strong>Grades</strong> has a glossary. AGNO is your cumulative grade point average.","Not kodları ve AGNO ne demek?","<strong>Notlar</strong> sayfasında bir sözlük var. AGNO, ağırlıklı genel not ortalamanızdır.","grades.html","grade not code kod agno gpa ortalama letter harf"],
+ ["announce","Where do announcements go?","All notices are in <strong>Announcements</strong>; unread ones are counted on the 🔔 bell. They no longer open as pop-ups.","Duyurular nerede?","Tüm duyurular <strong>Duyurular</strong> sayfasında; okunmamışlar 🔔 zilinde sayılır. Artık açılır pencere olarak çıkmaz.","announcements.html","announcement duyuru notice popup açılır mesaj"],
+];
+const norm = s => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i");
+function render(){
+  const u = UI[L]; document.getElementById("main").lang = L;   // only the help content changes language; the hub chrome stays English
+  document.getElementById("h1").textContent = u.h1; document.getElementById("intro").textContent = u.intro;
+  document.getElementById("qLabel").textContent = u.qLabel; document.getElementById("q").placeholder = u.ph;
+  document.getElementById("topicsH").textContent = u.topics; document.getElementById("contactH").textContent = u.contact;
+  document.getElementById("helpLang").textContent = u.lang; document.getElementById("langNote").textContent = u.langNote;
+  document.getElementById("backDash").textContent = u.back;
+  const q = norm(document.getElementById("q").value.trim());
+  const list = TOPICS.filter(t => !q || norm(t[1]+" "+t[2]+" "+t[3]+" "+t[4]+" "+t[6]).includes(q));
+  document.getElementById("resultCount").textContent = u.count(list.length);
+  document.getElementById("topics").innerHTML = list.length ? list.map(t => `<details class="helpq" id="h-${t[0]}"><summary>${L==="en"?t[1]:t[3]}</summary>
+     <div><p style="margin:0 0 8px">${L==="en"?t[2]:t[4]}${t[0]==="absence"?" "+UV("Consequence of exceeding the limit was not observed in OBS (A-02B)."):""}</p>
+     <a class="btn sm secondary" href="${t[5]}">${u.open} →</a></div></details>`).join("")
+     : `<div class="empty"><p>${u.none(esc(document.getElementById("q").value))}</p></div>`;
+  const C = L==="en" ? [
+    ["👩‍🏫 Your advisor", "For registration and attendance questions. Name and contact are on your Account page.", "account.html", "Open Account"],
+    ["🏛 Student Affairs (Öğrenci İşleri)", "For documents, registration status and personal records. Contact details are planned "+UV("Office contact details were not observed in OBS (A-53B)."), null, ""],
+    ["💻 IT help", "For login and password problems. Contact details are planned "+UV("An IT help channel was not observed in OBS (A-53B)."), null, ""],
+    ["📘 User guide (Kullanım Kılavuzu)", "OBS lists a user guide in its menu; its content is not in this prototype.", "services.html", "All services A–Z"],
+  ] : [
+    ["👩‍🏫 Danışmanınız", "Kayıt ve devamsızlık soruları için. Adı ve iletişim bilgisi Hesap sayfanızdadır.", "account.html", "Hesabı aç"],
+    ["🏛 Öğrenci İşleri", "Belgeler, kayıt durumu ve kişisel kayıtlar için. İletişim bilgileri planlandı "+UV("Ofis iletişim bilgileri OBS'de gözlenmedi (A-53B)."), null, ""],
+    ["💻 BT destek", "Giriş ve şifre sorunları için. İletişim bilgileri planlandı "+UV("BT destek kanalı OBS'de gözlenmedi (A-53B)."), null, ""],
+    ["📘 Kullanım Kılavuzu", "OBS menüsünde bir kullanım kılavuzu var; içeriği bu prototipte yok.", "services.html", "Tüm işlemler"],
+  ];
+  document.getElementById("contacts").innerHTML = C.map(c => `<li class="row"><span style="flex:1;min-width:200px"><strong>${c[0]}</strong><br><span class="small">${c[1]}</span></span>${c[2]?`<a class="btn sm secondary" href="${c[2]}">${c[3]} →</a>`:""}</li>`).join("");
+}
+document.getElementById("q").addEventListener("input", render);
+document.getElementById("helpLang").onclick = () => { L = L==="en"?"tr":"en"; localStorage.setItem(LANG_KEY, L); render(); };
+render();
+// Deep link to a topic, e.g. help.html#h-session
+if (location.hash.startsWith("#h-")) { const d = document.getElementById(location.hash.slice(1)); if (d) { d.open = true; d.scrollIntoView({block:"center"}); } }
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transcript · OBS Student Hub (Version B prototype)</title>
+<script src="assets/guard.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<!-- Screen 14 Transcript (S13, D-28B). All courses, grades and averages are fictional. -->
+<main id="main" tabindex="-1">
+  <p class="small" style="margin:0 0 8px"><a href="index.html">← Back to Dashboard</a></p>
+  <h1>Transcript</h1>
+  <p class="sub">All completed terms in one view. Formerly <em>Transkript</em>. This is an <strong>unofficial view</strong>; for an official copy, request an e-signed document below.</p>
+
+  <section class="card" aria-labelledby="offH" style="margin-bottom:16px">
+    <h2 id="offH">Need an official transcript?</h2>
+    <p>Official transcripts are issued as <strong>e-signed PDFs with a QR verification code, in Turkish or English</strong> (the only delivery OBS offers).</p>
+    <div class="row">
+      <a class="btn" href="documents.html?type=transcript">Request an official transcript</a>
+      <button type="button" class="btn secondary" id="print">🖨 Print this unofficial view</button>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">The layout of OBS's own transcript screen was not observed <span class="assume" title="Only the menu label 'Transkript' was observed in OBS (A-50B).">unverified</span>. All values below are fictional.</p>
+  </section>
+
+  <section class="card" aria-labelledby="sumH" style="margin-bottom:16px">
+    <h2 id="sumH">Summary</h2>
+    <div class="grid g3">
+      <div><div class="small muted">Cumulative GPA (AGNO)</div><div style="font-size:1.4rem"><strong>3.12</strong> <span class="small muted">/ 4.00 (fictional)</span></div></div>
+      <div><div class="small muted">ECTS completed</div><div style="font-size:1.4rem"><strong id="ectsDone"></strong></div><div class="small muted">sum of passed courses listed below</div></div>
+      <div><div class="small muted">In progress</div><div style="font-size:1.4rem"><strong>Fall 2026-27</strong></div><div class="small"><a href="grades.html">See current grades in Grades →</a></div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="termsH">
+    <h2 id="termsH">Completed terms</h2>
+    <div id="terms"></div>
+    <p class="small muted">Letter-grade meanings: see the glossary in <a href="grades.html">Grades</a> <span class="assume" title="The OBS grade legend was not read (A-25B).">unverified</span>. No pass/fail or graduation rules are shown here because none were observed in OBS.</p>
+  </section>
+</main>
+<script src="assets/app.js?v=11"></script>
+<script>
+// Fictional history (not real courses or grades)
+const TERMS_DONE = [
+  {term:"Fall 2025-26", gpa:"3.05", courses:[
+    ["CS101","Programming I",6,"BA"],["MATH101","Calculus I",6,"CB"],["PHYS101","Physics I",6,"BB"],["ENG101","Academic English I",4,"AA"],["SOC101","Introduction to Sociology",3,"BA"]]},
+  {term:"Spring 2025-26", gpa:"3.18", courses:[
+    ["CS102","Programming II",6,"BA"],["MATH102","Calculus II",6,"BB"],["EE101","Basic Electronics",5,"CB"],["ENG102","Academic English II",4,"AA"],["ART101","Visual Thinking (elective)",3,"BA"]]},
+];
+let total = 0;
+document.getElementById("terms").innerHTML = TERMS_DONE.map(t => {
+  const ects = t.courses.reduce((s,c)=>s+c[2],0); total += ects;
+  return `<details class="card" style="margin-bottom:10px" open>
+    <summary class="row" style="list-style:none"><strong style="flex:1">${t.term}</strong><span class="chip neutral">${ects} ECTS</span><span class="chip info">Term GPA ${t.gpa} (fictional)</span></summary>
+    <table style="margin-top:8px"><thead><tr><th scope="col">Code</th><th scope="col">Course</th><th scope="col">ECTS</th><th scope="col">Grade</th></tr></thead>
+    <tbody>${t.courses.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td><td><strong>${c[3]}</strong></td></tr>`).join("")}</tbody></table>
+  </details>`;
+}).join("");
+document.getElementById("ectsDone").textContent = total;
+document.getElementById("print").onclick = () => window.print();
+</script>
+</body>
+</html>

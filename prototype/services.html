@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>All services A–Z · OBS Student Hub (Version B prototype)</title>
+<script src="assets/guard.js?v=4"></script>
+<link rel="stylesheet" href="assets/style.css?v=15">
+</head>
+<body>
+<main id="main" tabindex="-1">
+  <h1>All services A–Z</h1>
+  <p class="sub">Every function from the old OBS menu, in plain words. The grey text is the old OBS name so you can still find familiar items. Items marked <span class="chip neutral">planned</span> are not built in this prototype.</p>
+  <div class="field"><label for="f">Filter</label><br><input id="f" type="search" placeholder="e.g. staj, fees, graduation" style="width:min(420px,100%)"></div>
+  <div id="list" class="card"></div>
+</main>
+<script src="assets/app.js?v=11"></script>
+<script>
+const SV = [
+  ["Academic calendar","Akademik Takvim","akademik",null],
+  ["Advisor information","Danışman Bilgileri","danisman",null],
+  ["Attendance","Devamsızlık Durumu","","courses.html#attendance"],
+  ["Course catalogue (department offer)","Açılan Bölüm Dersleri","",null],
+  ["Course registration","Ders Kayıt · Ders Ekle/Bırak","","registration.html"],
+  ["Curriculum & graduation progress","Müfredat Durum · Mezuniyet İlerleme Durumu","mezuniyet",null],
+  ["Document request","Belge Talebi · Diğer Belgeler","","documents.html"],
+  ["Exam calendar","Sınav Takvimi","","courses.html#exams"],
+  ["Extra exam application","Ek Sınav Başvuru","",null],
+  ["GPA & averages","Dönem Ortalamaları","","grades.html#gpa"],
+  ["Grades","Not Listesi","","grades.html"],
+  ["Graduation approval","Mezuniyet Onay Bilgileri","",null],
+  ["Internship","Staj Bilgileri · Staj Başvurusu","staj",null],
+  ["Leaving the university (clearance)","İlişik Kesme Talebi","",null],
+  ["Make-up / excused exam application","Mazeret Sınavı Başvuru · Bütünleme Kayıt","mazeret",null],
+  ["Announcements","Duyuru/Mesaj Arşivi · Genel Duyurular","","announcements.html"],
+  ["Account","Özlük Bilgileri · Genel Bilgiler · Kullanıcı İşlemleri","","account.html"],
+  ["Preparatory (English prep) school","Hazırlık İşlemleri","",null],
+  ["Social transcript (activities)","Sosyal Transkript İşlemleri","",null],
+  ["Student information form","Öğrenci Bilgi Formu","",null],
+  ["Surveys & course evaluations","Anketler · Değerlendirme Formları","anket",null],
+  ["Schedule","Ders Programı · Bölüm Ders Programı","","courses.html#timetable"],
+  ["Transcript","Transkript","","transcript.html"],
+  ["Tuition & fees","Harç Bilgileri","harc",null],
+  ["Help","Kullanım Kılavuzu","","help.html"],
+];
+const norm = s => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i");
+function draw(){
+  const q = norm(document.getElementById("f").value);
+  const rows = SV.filter(s=>norm(s[0]+" "+s[1]).includes(q)).sort((a,b)=>a[0].localeCompare(b[0],"en"));
+  if(!rows.length){ document.getElementById("list").innerHTML = `<div class="empty"><h3>Nothing matches “${esc(document.getElementById("f").value)}”</h3><p>Try a Turkish or English word, or use the search (Ctrl K).</p></div>`; return; }
+  let letter="", h="";
+  rows.forEach(([en,tr,anchor,url])=>{ const L=en[0]; if(L!==letter){ if(letter) h+="</ul>"; letter=L; h+=`<h2 style="margin-top:12px">${L}</h2><ul class="clean">`; }
+    h += `<li ${anchor?`id="${anchor}"`:""} class="row"><span style="flex:1">${url?`<a href="${url}"><strong>${en}</strong></a>`:`<strong>${en}</strong>`}<br><span class="small muted">${tr}</span></span>${url?`<span class="chip ok">✓ in prototype</span>`:`<button class="btn sm secondary" data-p="${en}">planned</button>`}</li>`; });
+  document.getElementById("list").innerHTML = h+"</ul>";
+  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>toast(`“${b.dataset.p}” is planned. In the real system it keeps its current OBS function.`));
+  if(location.hash){ const el=document.getElementById(location.hash.slice(1)); if(el){ el.classList.add("highlight"); el.scrollIntoView({block:"center"}); } }
+}
+document.getElementById("f").oninput = draw; draw();
+</script>
+</body>
+</html>
